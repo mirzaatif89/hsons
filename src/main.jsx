@@ -355,6 +355,12 @@ function App() {
   });
   const [introRevealed, setIntroRevealed] = useState(false);
   const [labelsFeatureVisible, setLabelsFeatureVisible] = useState(false);
+  const [qualityProcessVisible, setQualityProcessVisible] = useState(false);
+  const [weavingVisible, setWeavingVisible] = useState(false);
+  const [productCardsVisible, setProductCardsVisible] = useState(false);
+  const [labelSamplesVisible, setLabelSamplesVisible] = useState(false);
+  const [labelBenefitsVisible, setLabelBenefitsVisible] = useState(false);
+  const [trustSectionVisible, setTrustSectionVisible] = useState(false);
   const [labelsStatValues, setLabelsStatValues] = useState([0, 0, 0, 0]);
   const [heroVideoFailed, setHeroVideoFailed] = useState(false);
   const [activeBrandTagId, setActiveBrandTagId] = useState(null);
@@ -461,6 +467,108 @@ function App() {
     cards.forEach((card) => observer.observe(card));
     return () => observer.disconnect();
   }, [currentPath, prefersReducedMotion]);
+
+  useEffect(() => {
+    if (currentPath !== "/" || introPlaying) return undefined;
+    const section = document.querySelector(".quality-section");
+    if (!section) return undefined;
+    if (prefersReducedMotion || !("IntersectionObserver" in window)) {
+      setQualityProcessVisible(true);
+      return undefined;
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      setQualityProcessVisible(true);
+      observer.disconnect();
+    }, { threshold: 0.2, rootMargin: "0px 0px -8% 0px" });
+    observer.observe(section);
+    return () => observer.disconnect();
+  }, [currentPath, introPlaying, prefersReducedMotion]);
+
+  useEffect(() => {
+    if (currentPath !== "/" || introPlaying) return undefined;
+    const section = document.querySelector(".weaving-section");
+    if (!section) return undefined;
+    if (prefersReducedMotion || !("IntersectionObserver" in window)) {
+      setWeavingVisible(true);
+      return undefined;
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      setWeavingVisible(true);
+      observer.disconnect();
+    }, { threshold: 0.15, rootMargin: "0px 0px -6% 0px" });
+    observer.observe(section);
+    return () => observer.disconnect();
+  }, [currentPath, introPlaying, prefersReducedMotion]);
+
+  useEffect(() => {
+    if (currentPath !== "/" || introPlaying) return undefined;
+    const grid = document.querySelector(".product-grid");
+    if (!grid) return undefined;
+    if (prefersReducedMotion || !("IntersectionObserver" in window)) {
+      setProductCardsVisible(true);
+      return undefined;
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      setProductCardsVisible(true);
+      observer.disconnect();
+    }, { threshold: 0.12, rootMargin: "0px 0px -5% 0px" });
+    observer.observe(grid);
+    return () => observer.disconnect();
+  }, [currentPath, introPlaying, prefersReducedMotion]);
+
+  useEffect(() => {
+    if (currentPath !== "/" || introPlaying) return undefined;
+    const gallery = document.querySelector(".label-samples");
+    if (!gallery) return undefined;
+    if (prefersReducedMotion || !("IntersectionObserver" in window)) {
+      setLabelSamplesVisible(true);
+      return undefined;
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      setLabelSamplesVisible(true);
+      observer.disconnect();
+    }, { threshold: 0.12, rootMargin: "0px 0px -5% 0px" });
+    observer.observe(gallery);
+    return () => observer.disconnect();
+  }, [currentPath, introPlaying, prefersReducedMotion]);
+
+  useEffect(() => {
+    if (currentPath !== "/" || introPlaying) return undefined;
+    const benefits = document.querySelector(".label-benefits");
+    if (!benefits) return undefined;
+    if (prefersReducedMotion || !("IntersectionObserver" in window)) {
+      setLabelBenefitsVisible(true);
+      return undefined;
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      setLabelBenefitsVisible(true);
+      observer.disconnect();
+    }, { threshold: 0.2, rootMargin: "0px 0px -5% 0px" });
+    observer.observe(benefits);
+    return () => observer.disconnect();
+  }, [currentPath, introPlaying, prefersReducedMotion]);
+
+  useEffect(() => {
+    if (currentPath !== "/" || introPlaying) return undefined;
+    const section = document.querySelector(".trust-section");
+    if (!section) return undefined;
+    if (prefersReducedMotion || !("IntersectionObserver" in window)) {
+      setTrustSectionVisible(true);
+      return undefined;
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      setTrustSectionVisible(true);
+      observer.disconnect();
+    }, { threshold: 0.12, rootMargin: "0px 0px -5% 0px" });
+    observer.observe(section);
+    return () => observer.disconnect();
+  }, [currentPath, introPlaying, prefersReducedMotion]);
 
   useEffect(() => {
     if (currentPath !== "/") {
@@ -791,14 +899,6 @@ function App() {
     <div className="hs-site">
       {labelsLoading && <div className="labels-transition" role="status" aria-live="polite"><img src="/images/hsons-green-printing-logo-transparent.png" alt="" /><span>Preparing your labels</span><i /></div>}
       <div className="hero-shell">
-      <div className="hero-premium-badge" aria-label="Premium Quality">
-        <span>Premium</span>
-        <span>Quality</span>
-        <svg viewBox="0 0 160 32" aria-hidden="true">
-          <path className="hero-premium-swoosh" d="M5 20C42 29 91 27 129 10" />
-          <path className="hero-premium-leaf" d="M132 9c7-7 15-6 20-5-1 7-5 14-13 15-5 0-8-4-7-10Zm1 11 8-9" />
-        </svg>
-      </div>
       <header className="site-header">
         <a className="brand-mark" href="#home" aria-label="H&Sons home">
           <img src="/images/hsons-green-printing-logo-transparent.png" alt="H&Sons Label & Printing Industries" />
@@ -1017,7 +1117,7 @@ function App() {
           </div>
         </section>
 
-        <section className="weaving-section" aria-labelledby="about-title">
+        <section className={`weaving-section${weavingVisible ? " is-visible" : ""}`} aria-labelledby="about-title">
           <div className="weaving-intro" id="about">
             <h2 id="about-title">
               Weaving labels
@@ -1033,20 +1133,22 @@ function App() {
               label.
             </p>
           </div>
-          <img
-            className="textile-gallery-photo"
-            src="/images/textile-gallery.webp"
-            alt="Woven label texture, colorful thread spools, weaving loom and finished garment"
-          />
+          <div className="textile-gallery-scene">
+            <img
+              className="textile-gallery-photo"
+              src="/images/textile-gallery.webp"
+              alt="Woven label texture, colorful thread spools, weaving loom and finished garment"
+            />
+          </div>
           <div className="product-heading" id="labels">
             <span />
             <h2>OUR LABELS</h2>
             <span />
             <p>Damask, satin, printed labels and badges.</p>
           </div>
-          <div className="product-grid" id="products">
+          <div className={`product-grid${productCardsVisible ? " is-visible" : ""}`} id="products">
             {products.map((product, index) => (
-              <article className="product-card" key={product.title}>
+              <article className="product-card" key={product.title} style={{ "--product-index": index }}>
                 <div className={`product-art product-art--${product.style}`}>
                   <span className="product-art-number">{`0${index + 1}`}</span>
                   <div className="product-art-samples">
@@ -1065,7 +1167,7 @@ function App() {
               </article>
             ))}
           </div>
-          <section className="label-samples" aria-labelledby="label-samples-title">
+          <section className={`label-samples${labelSamplesVisible ? " is-visible" : ""}`} aria-labelledby="label-samples-title">
             <div className="label-samples-header">
               <div>
                 <h3 id="label-samples-title">LABEL SAMPLES</h3>
@@ -1076,8 +1178,8 @@ function App() {
               </div>
             </div>
             <div className="label-samples-grid">
-              {labelSamples.map(([image, alt]) => (
-                <div className="label-sample-tile" key={image}>
+              {labelSamples.map(([image, alt], index) => (
+                <div className="label-sample-tile" key={image} style={{ "--sample-index": index }}>
                   <img src={`/images/lables-optimized/${image}`} alt={alt} loading="lazy" />
                 </div>
               ))}
@@ -1088,15 +1190,15 @@ function App() {
               </Button>
             </div>
           </section>
-          <div className="label-benefits" aria-label="Label options and materials">
-            <div><Palette aria-hidden="true" /><span><strong>Colours</strong><small>Up to 12 colours per woven label.</small></span></div>
-            <div><Sparkles aria-hidden="true" /><span><strong>Metallic thread</strong><small>Gold or silver on damask woven labels.</small></span></div>
-            <div><Scissors aria-hidden="true" /><span><strong>Folds</strong><small>Straight, centre, end, mitre, hanger or roll.</small></span></div>
-            <div><BadgeCheck aria-hidden="true" /><span><strong>Yarn</strong><small>Imported polyester, Pantone matched and AZO-free.</small></span></div>
+          <div className={`label-benefits${labelBenefitsVisible ? " is-visible" : ""}`} aria-label="Label options and materials">
+            <div style={{ "--benefit-index": 0 }}><Palette aria-hidden="true" /><span><strong>Colours</strong><small>Up to 12 colours per woven label.</small></span></div>
+            <div style={{ "--benefit-index": 1 }}><Sparkles aria-hidden="true" /><span><strong>Metallic thread</strong><small>Gold or silver on damask woven labels.</small></span></div>
+            <div style={{ "--benefit-index": 2 }}><Scissors aria-hidden="true" /><span><strong>Folds</strong><small>Straight, centre, end, mitre, hanger or roll.</small></span></div>
+            <div style={{ "--benefit-index": 3 }}><BadgeCheck aria-hidden="true" /><span><strong>Yarn</strong><small>Imported polyester, Pantone matched and AZO-free.</small></span></div>
           </div>
         </section>
 
-        <section className="quality-section" id="quality" aria-labelledby="quality-title">
+        <section className={`quality-section${qualityProcessVisible ? " is-visible" : ""}`} id="quality" aria-labelledby="quality-title">
           <div className="quality-photo-wrap">
             <img
               className="quality-photo"
@@ -1112,7 +1214,7 @@ function App() {
           </div>
           <ol className="process-list">
             {processSteps.map(({ label, Icon }, index) => (
-              <li key={label}>
+              <li key={label} style={{ "--process-index": index }}>
                 <span className="process-icon"><Icon aria-hidden="true" /></span>
                 <span className="process-number">{`0${index + 1}`}</span>
                 <span className="process-label">{label}</span>
@@ -1121,30 +1223,30 @@ function App() {
           </ol>
         </section>
 
-        <section className="trust-section" id="certifications" aria-label="Certifications and partners">
+        <section className={`trust-section${trustSectionVisible ? " is-visible" : ""}`} id="certifications" aria-label="Certifications and partners">
           <div className="certifications-block">
             <div className="cert-title">
               <h2>Certifications</h2>
               <span className="section-rule" />
             </div>
             <div className="certification-list">
-              <article className="certification-card">
+              <article className="certification-card" style={{ "--trust-index": 0 }}>
                 <span className="certification-mark"><img src="/images/oeko-tex-logo.png" alt="" /></span>
                 <strong>OEKO-TEX Standard 100</strong><small>Tested for harmful substances</small>
               </article>
-              <article className="certification-card">
+              <article className="certification-card" style={{ "--trust-index": 1 }}>
                 <span className="certification-mark certification-mark--leaf"><Sparkles aria-hidden="true" /></span>
                 <strong>OEKO-TEX Made in Green</strong><small>Sustainable production</small>
               </article>
-              <article className="certification-card">
+              <article className="certification-card" style={{ "--trust-index": 2 }}>
                 <span className="certification-mark certification-mark--recycle"><Globe aria-hidden="true" /></span>
                 <strong>Global Recycled Standard</strong><small>Recycled content verified</small>
               </article>
-              <article className="certification-card">
+              <article className="certification-card" style={{ "--trust-index": 3 }}>
                 <span className="certification-mark certification-mark--iso"><img src="/images/bureau-veritas-logo.png" alt="" /></span>
                 <strong>ISO 9001</strong><small>Certified by Bureau Veritas</small>
               </article>
-              <article className="certification-card certification-card--featured">
+              <article className="certification-card certification-card--featured" style={{ "--trust-index": 4 }}>
                 <span className="certification-mark certification-mark--featured"><BadgeCheck aria-hidden="true" /></span>
                 <strong>OEKO-TEX Product Class 1</strong><small>Safe for baby articles</small>
               </article>
