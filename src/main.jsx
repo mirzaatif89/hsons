@@ -56,12 +56,12 @@ function Button({ asChild, className = "", children, size, variant, ...props }) 
 const navigation = [
   { label: "Home", href: "#home" },
   { label: "About Us", href: "#about" },
-  { label: "Our Products", href: "#products" },
-  { label: "Our Services", href: "#services" },
+  { label: "Our Labels", href: "#labels" },
+  { label: "Quality", href: "#quality" },
   { label: "Certifications", href: "#certifications" },
-  { label: "Sustainability", href: "#sustainability" },
-  { label: "Industries", href: "#industries" },
-  { label: "Contact Us", href: "#enquiry" },
+  { label: "Brands", href: "#brands" },
+  { label: "Machinery", href: "#machinery" },
+  { label: "Contact", href: "#enquiry" },
 ];
 
 const milestones = [
@@ -145,12 +145,65 @@ const processSteps = [
 
 function App() {
   const [submitted, setSubmitted] = useState(false);
+  const [activeSection, setActiveSection] = useState("home");
   const [heroTitleChars, setHeroTitleChars] = useState(0);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(() =>
     window.matchMedia("(prefers-reduced-motion: reduce)").matches
   );
   const [heroVideoFailed, setHeroVideoFailed] = useState(false);
   const heroVideoRef = useRef(null);
+  const activeSectionLockRef = useRef(null);
+
+  useEffect(() => {
+    const targets = navigation
+      .map(({ href }) => document.getElementById(href.slice(1)))
+      .filter(Boolean);
+    if (!targets.length) return undefined;
+
+    let frame = 0;
+    const updateActiveSection = () => {
+      window.cancelAnimationFrame(frame);
+      frame = window.requestAnimationFrame(() => {
+        if (activeSectionLockRef.current) return;
+        const navOffset = document.querySelector(".site-header").getBoundingClientRect().height;
+        let current = targets[0];
+        targets.forEach((target) => {
+          if (target.getBoundingClientRect().top <= navOffset + 12) current = target;
+        });
+        const atPageBottom = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
+        if (atPageBottom) current = targets[targets.length - 1];
+        setActiveSection(current.id);
+      });
+    };
+
+    const resumeScrollTracking = () => {
+      activeSectionLockRef.current = null;
+      updateActiveSection();
+    };
+    updateActiveSection();
+    window.addEventListener("scroll", updateActiveSection, { passive: true });
+    window.addEventListener("resize", updateActiveSection);
+    window.addEventListener("wheel", resumeScrollTracking, { passive: true });
+    window.addEventListener("touchstart", resumeScrollTracking, { passive: true });
+    window.addEventListener("pointerdown", resumeScrollTracking, { passive: true });
+    window.addEventListener("keydown", resumeScrollTracking);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", updateActiveSection);
+      window.removeEventListener("resize", updateActiveSection);
+      window.removeEventListener("wheel", resumeScrollTracking);
+      window.removeEventListener("touchstart", resumeScrollTracking);
+      window.removeEventListener("pointerdown", resumeScrollTracking);
+      window.removeEventListener("keydown", resumeScrollTracking);
+    };
+  }, []);
+
+  function handleNavigationClick(event, item) {
+    activeSectionLockRef.current = item.href.slice(1);
+    setActiveSection(item.href.slice(1));
+    const mobileMenu = event.currentTarget.closest(".mobile-menu");
+    if (mobileMenu) mobileMenu.open = false;
+  }
 
   useEffect(() => {
     const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -246,7 +299,13 @@ function App() {
 
         <nav className="desktop-nav" aria-label="Main navigation">
           {navigation.map((item) => (
-            <a key={item.label} href={item.href}>
+            <a
+              key={item.label}
+              href={item.href}
+              className={activeSection === item.href.slice(1) ? "active" : undefined}
+              aria-current={activeSection === item.href.slice(1) ? "location" : undefined}
+              onClick={(event) => handleNavigationClick(event, item)}
+            >
               {item.label}
             </a>
           ))}
@@ -258,18 +317,24 @@ function App() {
           </summary>
           <nav className="mobile-menu-panel" aria-label="Mobile navigation">
             {navigation.map((item) => (
-              <a key={item.label} href={item.href}>
+              <a
+                key={item.label}
+                href={item.href}
+                className={activeSection === item.href.slice(1) ? "active" : undefined}
+                aria-current={activeSection === item.href.slice(1) ? "location" : undefined}
+                onClick={(event) => handleNavigationClick(event, item)}
+              >
                 {item.label}
               </a>
             ))}
-            <a className="mobile-menu-cta" href="#enquiry">
+            <a className="mobile-menu-cta" href="#enquiry" onClick={(event) => handleNavigationClick(event, { href: "#enquiry" })}>
               Request a Sample <ArrowRight aria-hidden="true" />
             </a>
           </nav>
         </details>
 
         <Button asChild size="sm" className="sample-button header-sample">
-          <a href="#enquiry" aria-label="Request a sample">
+          <a href="#enquiry" aria-label="Request a sample" onClick={(event) => handleNavigationClick(event, { href: "#enquiry" })}>
             <span className="header-sample-text">Request a Sample</span>
             <ArrowRight aria-hidden="true" />
           </a>
@@ -389,8 +454,8 @@ function App() {
           </div>
         </section>
 
-        <section className="weaving-section" id="about" aria-labelledby="about-title">
-          <div className="weaving-intro" id="sustainability">
+        <section className="weaving-section" aria-labelledby="about-title">
+          <div className="weaving-intro" id="about">
             <h2 id="about-title">
               Weaving labels
               <br />
@@ -410,12 +475,12 @@ function App() {
             src="/images/textile-gallery.webp"
             alt="Woven label texture, colorful thread spools, weaving loom and finished garment"
           />
-          <div className="product-heading" id="products">
+          <div className="product-heading" id="labels">
             <span />
             <h2>OUR LABELS</h2>
             <span />
           </div>
-          <div className="product-grid">
+          <div className="product-grid" id="products">
             {products.map((product) => (
               <article className="product-card" key={product.title}>
                 <div className={`product-art product-art--${product.style}`}>
@@ -433,7 +498,7 @@ function App() {
           </p>
         </section>
 
-        <section className="quality-section" id="services" aria-labelledby="quality-title">
+        <section className="quality-section" id="quality" aria-labelledby="quality-title">
           <img
             className="quality-photo"
             src="/images/quality-inspection.webp"
@@ -468,7 +533,7 @@ function App() {
               <span>AZO-free dyes<small>Colour-fast standards</small></span>
             </div>
           </div>
-          <div className="brand-partners">
+          <div className="brand-partners" id="brands">
             <img src="/images/hsons-logo-original.png" alt="H&Sons Label & Printing Industries" />
             <div><h2>Trusted since 1985</h2><small>Woven labels · tapes · textile branding</small></div>
           </div>
@@ -577,6 +642,16 @@ function App() {
           <a className="whatsapp-link" href="https://wa.me/923007226681" target="_blank" rel="noreferrer" aria-label="Chat with H&Sons on WhatsApp">
             <MessageCircle aria-hidden="true" />
           </a>
+          <nav className="footer-quick-links" aria-label="Quick links">
+            <strong>Quick Links</strong>
+            {navigation.map((item) => (
+              <a
+                key={item.label}
+                href={item.href}
+                onClick={(event) => handleNavigationClick(event, item)}
+              >{item.label}</a>
+            ))}
+          </nav>
         </div>
         <div className="footer-copyright">&copy; 2026 Hsons Label &amp; Printing Industries</div>
       </footer>
