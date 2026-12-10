@@ -1,7 +1,18 @@
 ﻿import React, { useState } from "react";
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
+import LabelScene from "./LabelScene.jsx";
+import AboutPage from "./AboutPage.tsx";
+import QualityPage from "./pages/QualityPage.jsx";
+import CertificationsPage from "./pages/CertificationsPage.jsx";
+import BrandsPage from "./pages/BrandsPage.jsx";
+import ContactPage from "./pages/ContactPage.jsx";
+import Intro, { INTRO_ONCE_PER_SESSION } from "./components/Intro.jsx";
 import "./styles.css";
+import "./styles/intro.css";
+
+let introStartedThisDocument = false;
+const INTRO_SESSION_KEY = "hsons-home-intro-played";
 
 function Icon({ name, ...props }) {
   const paths = {
@@ -16,7 +27,6 @@ function Icon({ name, ...props }) {
     Mail: <><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></>,
     MapPin: <><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></>,
     Menu: <><path d="M4 6h16M4 12h16M4 18h16"/></>,
-    MessageCircle: <><path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 20l1.1-4.7A8.5 8.5 0 1 1 21 11.5Z"/><path d="M8 11h.01M12 11h.01M16 11h.01"/></>,
     Monitor: <><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></>,
     Palette: <><path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1.7-3.1 2 2 0 0 1 1.7-3.1H18a3 3 0 0 0 3-3C21 6.9 16.9 3 12 3Z"/><path d="M7.5 10h.01M10 7.5h.01M14 7.5h.01M16.5 10h.01"/></>,
     Phone: <><path d="M22 16.9v3a2 2 0 0 1-2.2 2A19.8 19.8 0 0 1 3.1 5.2 2 2 0 0 1 5.1 3h3a2 2 0 0 1 2 1.7l.4 2.8a2 2 0 0 1-.6 1.7L8 11a16 16 0 0 0 5 5l1.8-1.9a2 2 0 0 1 1.7-.6l2.8.4a2 2 0 0 1 1.7 2Z"/></>,
@@ -39,7 +49,6 @@ const Layers3 = (props) => <Icon name="Layers3" {...props}/>;
 const Mail = (props) => <Icon name="Mail" {...props}/>;
 const MapPin = (props) => <Icon name="MapPin" {...props}/>;
 const Menu = (props) => <Icon name="Menu" {...props}/>;
-const MessageCircle = (props) => <Icon name="MessageCircle" {...props}/>;
 const Monitor = (props) => <Icon name="Monitor" {...props}/>;
 const Palette = (props) => <Icon name="Palette" {...props}/>;
 const Phone = (props) => <Icon name="Phone" {...props}/>;
@@ -55,13 +64,13 @@ function Button({ asChild, className = "", children, size, variant, ...props }) 
 }
 const navigation = [
   { label: "Home", href: "#home" },
-  { label: "About Us", href: "#about" },
-  { label: "Our Labels", href: "#labels" },
-  { label: "Quality", href: "#quality" },
-  { label: "Certifications", href: "#certifications" },
-  { label: "Brands", href: "#brands" },
+  { label: "About Us", href: "/about" },
+  { label: "Our Labels", href: "/labels" },
+  { label: "Quality", href: "/quality" },
+  { label: "Certifications", href: "/certifications" },
+  { label: "Brands", href: "/brands" },
   { label: "Machinery", href: "#machinery" },
-  { label: "Contact", href: "#enquiry" },
+  { label: "Contact", href: "/contact" },
 ];
 
 const milestones = [
@@ -72,67 +81,100 @@ const milestones = [
 ];
 
 const machines = [
-  { label: "Müller loom", crop: "loom", image: "/images/loom.webp" },
-  { label: "Cut & fold machine", crop: "cut", image: "/images/cut-fold-machine.webp" },
-  { label: "Laser cutter", crop: "laser", image: "/images/laser-cutter.webp" },
-  { label: "Warping machine", crop: "warp", image: "/images/warping-machine.webp" },
-  { label: "Roll form machine", crop: "roll", image: "/images/roll-form-machine.webp" },
+  { label: "Müller loom", crop: "loom", image: "/images/loom.webp", alt: "Müller jacquard loom at the H&Sons factory" },
+  { label: "Cut & fold machine", crop: "cut", image: "/images/cut-fold-machine.webp", alt: "Cut and fold machine at the H&Sons factory" },
+  { label: "Laser cutter", crop: "laser", image: "/images/laser-cutter.webp", alt: "Laser cutting machine at the H&Sons factory" },
+  { label: "Warping machine", crop: "warp", image: "/images/warping-machine.webp", alt: "Warping machine at the H&Sons factory" },
+  { label: "Roll form machine", crop: "roll", image: "/images/roll-form-machine.webp", alt: "Roll form machine at the H&Sons factory" },
 ];
-
-const labelSamples = [
-  "01_woven_little_minnow",
-  "02_woven_kanji_white_silver",
-  "03_woven_red_never_let_the_world",
-  "04_woven_red_shield",
-  "05_woven_the_gathering",
-  "06_woven_best_pocket_square",
-  "07_woven_jamstylz",
-  "08_woven_zzix",
-  "09_satin_vverx",
-  "10_satin_ajblack",
-  "11_satin_made_with_love",
-  "12_satin_patent_pending",
-  "13_satin_voz",
-  "14_satin_thoroughbred",
-  "15_print_mettie",
-  "16_print_guilla_gear",
-  "17_print_hummingbird_mill",
-  "18_print_dragon_qi_bags",
-  "19_badge_racing",
-  "20_badge_migali",
-  "21_badge_asheville",
-  "22_badge_born_raised_outdoors",
-  "23_badge_infinite_vision",
-  "24_badge_wellness",
-].map((name) => ({
-  image: `/images/lables-optimized/${name}.webp`,
-}));
-
 const products = [
   {
     title: "Damask woven labels",
     description:
-      "Jacquard woven polyester, reversible vibrant pattern, up to 12 thread colours, gold/silver metallic thread.",
+      "Woven on a jacquard loom from polyester yarn. A reversible weave whose back mirrors the front, with strong, vibrant patterns.",
     style: "damask",
+    features: ["Up to 12 colours", "Gold or silver thread"],
+    images: [
+      { src: "/images/lables-optimized/06_woven_best_pocket_square.webp", alt: "Embroidered Best Pocket Square woven label" },
+      { src: "/images/lables-optimized/04_woven_red_shield.webp", alt: "Red shield woven label" },
+      { src: "/images/lables-optimized/08_woven_zzix.webp", alt: "Black ZZIX woven label" },
+    ],
   },
   {
     title: "Woven satin labels",
-    description: "Black or white satin, light sheen, raised design.",
+    description:
+      "A classic, timeless look. Thicker satin with a light sheen in black or white, with a raised embroidered design.",
     style: "satin",
+    features: ["Black or white base", "Raised design"],
+    images: [
+      { src: "/images/lables-optimized/09_satin_vverx.webp", alt: "White VVERX satin labels" },
+      { src: "/images/lables-optimized/12_satin_patent_pending.webp", alt: "Black Patent Pending satin labels" },
+      { src: "/images/lables-optimized/14_satin_thoroughbred.webp", alt: "Thoroughbred satin label" },
+    ],
   },
   {
     title: "HD print labels",
     description:
-      "Full-colour dye-sublimation on soft woven material, ultrasonic soft sealed edges.",
+      "Full-colour dye-sublimation printing on soft woven fabric, ultrasonically cut for soft sealed edges.",
     style: "print",
+    features: ["Full colour", "Soft sealed edges"],
+    images: [
+      { src: "/images/lables-optimized/15_print_mettie.webp", alt: "Full-colour Mettie Whipple printed label" },
+      { src: "/images/lables-optimized/16_print_guilla_gear.webp", alt: "Guilla Gear printed label" },
+      { src: "/images/lables-optimized/17_print_hummingbird_mill.webp", alt: "Hummingbird Mill printed label" },
+    ],
   },
   {
     title: "Woven badges & patches",
     description:
-      "Fine detail, laser-cut or merrowed border, up to 8 thread colours, sew-on/iron-on/peel & stick.",
+      "Fine-detail patches, laser cut or with a merrowed border. Sew-on, iron-on, peel and stick, or hook and loop backing.",
     style: "badge",
+    features: ["Up to 8 colours", "Laser cut or merrowed"],
+    images: [
+      { src: "/images/lables-optimized/19_badge_racing.webp", alt: "Racing embroidered badge" },
+      { src: "/images/lables-optimized/20_badge_migali.webp", alt: "Migali Industries woven patches" },
+      { src: "/images/lables-optimized/21_badge_asheville.webp", alt: "Asheville embroidered patch" },
+    ],
   },
 ];
+
+const labelSamples = [
+  ["01_woven_little_minnow.webp", "Little Minnow woven labels"],
+  ["02_woven_kanji_white_silver.webp", "Kanji woven labels"],
+  ["03_woven_red_never_let_the_world.webp", "Red Never Let the World woven labels"],
+  ["04_woven_red_shield.webp", "Red shield woven labels"],
+  ["05_woven_the_gathering.webp", "The Gathering woven labels"],
+  ["06_woven_best_pocket_square.webp", "Best Pocket Square woven label"],
+  ["07_woven_jamstylz.webp", "Jamstylz woven labels"],
+  ["08_woven_zzix.webp", "ZZIX woven label"],
+  ["09_satin_vverx.webp", "VVERX satin labels"],
+  ["10_satin_ajblack.webp", "AJ Black satin label"],
+  ["11_satin_made_with_love.webp", "Made with Love satin label"],
+  ["12_satin_patent_pending.webp", "Patent Pending satin labels"],
+  ["13_satin_voz.webp", "VOZ satin labels"],
+  ["14_satin_thoroughbred.webp", "Thoroughbred satin label"],
+  ["15_print_mettie.webp", "Mettie Whipple printed label"],
+  ["16_print_guilla_gear.webp", "Guilla Gear printed label"],
+  ["17_print_hummingbird_mill.webp", "Hummingbird Mill printed label"],
+  ["18_print_dragon_qi_bags.webp", "Dragon Qi Bags printed label"],
+  ["19_badge_racing.webp", "Racing embroidered badge"],
+  ["20_badge_migali.webp", "Migali Industries woven patches"],
+  ["21_badge_asheville.webp", "Asheville embroidered patch"],
+  ["22_badge_born_raised_outdoors.webp", "Born and Raised Outdoors patch"],
+  ["23_badge_infinite_vision.webp", "Infinite Vision woven badges"],
+  ["24_badge_wellness.webp", "Wellness woven patch"],
+];
+
+const labelCategories = [
+  { id: "woven", folder: "Woven Labels", title: "Woven Labels", intro: "Durable Swiss jacquard weaves with rich detail and colour.", items: labelSamples.slice(0, 8) },
+  { id: "satin", folder: "Satin Labels", title: "Satin Labels", intro: "Soft, smooth satin that feels gentle against the skin.", items: labelSamples.slice(8, 14) },
+  { id: "printed", folder: "Printed Labels", title: "Printed Labels", intro: "Sharp, full-colour prints for care and brand labels.", items: labelSamples.slice(14, 18) },
+  { id: "badges", folder: "Badge Labels", title: "Badge Labels", intro: "Bold badges and patches that stand out on any garment.", items: labelSamples.slice(18, 24) },
+];
+const sceneLabels = labelCategories.flatMap((category) => category.items.map(([image, alt]) => ({
+  src: encodeURI(`/images/labels-categorized/${category.folder}/${image}`),
+  name: alt,
+})));
 
 const processSteps = [
   { label: "Design", Icon: Monitor },
@@ -143,19 +185,191 @@ const processSteps = [
   { label: "Quality & dispatch", Icon: Truck },
 ];
 
+function SiteNavigation({ navigation, onNavigate, isNavigationActive }) {
+  return (
+    <header className="site-header labels-page-header">
+      <a className="brand-mark" href="/#home" aria-label="H&Sons home" onClick={(event) => onNavigate(event, { href: "#home" })}>
+        <img src="/images/hsons-green-printing-logo-transparent.png" alt="H&Sons Label & Printing Industries" />
+      </a>
+      <nav className="desktop-nav" aria-label="Main navigation">
+        {navigation.map((item) => <a key={item.label} href={item.href.startsWith("/") ? item.href : `/${item.href}`} className={isNavigationActive(item) ? "active" : undefined} aria-current={isNavigationActive(item) ? "page" : undefined} onClick={(event) => onNavigate(event, item)}>{item.label}</a>)}
+      </nav>
+      <details className="mobile-menu">
+        <summary className="mobile-menu-toggle" aria-label="Open menu"><Menu aria-hidden="true" /></summary>
+        <nav className="mobile-menu-panel" aria-label="Mobile navigation">
+          {navigation.map((item) => <a key={item.label} href={item.href.startsWith("/") ? item.href : `/${item.href}`} className={isNavigationActive(item) ? "active" : undefined} aria-current={isNavigationActive(item) ? "page" : undefined} onClick={(event) => onNavigate(event, item)}>{item.label}</a>)}
+          <a className="mobile-menu-cta" href="/contact#enquiry" onClick={(event) => onNavigate(event, { href: "/contact#enquiry" })}>Request a Sample <ArrowRight aria-hidden="true" /></a>
+        </nav>
+      </details>
+      <Button asChild size="sm" className="sample-button header-sample">
+        <a href="/contact#enquiry" aria-label="Request a sample" onClick={(event) => onNavigate(event, { href: "/contact#enquiry" })}><span className="header-sample-text">Request a Sample</span><ArrowRight aria-hidden="true" /></a>
+      </Button>
+    </header>
+  );
+}
+
+function SiteFooter({ onNavigate }) {
+  return (
+    <footer className="site-footer" id="contact">
+      <div className="footer-inner">
+        <div className="footer-main">
+          <section className="footer-brand-column" aria-label="H&Sons">
+            <a className="footer-brand" href="#home" aria-label="H&Sons home" onClick={(event) => onNavigate(event, { href: "#home" })}>
+              <img src="/images/hsons-green-printing-logo-transparent.png" alt="H&Sons Label & Printing Industries" />
+            </a>
+            <p className="footer-tagline">Woven labels, tapes and textile<br />branding <span>since 1985.</span></p>
+            <div className="footer-certifications"><span>OEKO-TEX</span><span>GRS</span><span>ISO 9001</span></div>
+          </section>
+
+          <nav className="footer-quick-links" aria-label="Quick links">
+            <h3>Quick links</h3>
+            {navigation.map((item) => <a key={item.label} href={item.href} onClick={(event) => onNavigate(event, item)}>{item.label}</a>)}
+          </nav>
+
+          <section className="footer-visit-column">
+            <h3>Visit us</h3>
+            <div className="footer-address"><span className="footer-address-icon"><MapPin aria-hidden="true" /></span><p><strong>Factory</strong><br />Plot# 4003, Ashrafabad, near Millat Chowk, Sheikhupura Road, Faisalabad</p></div>
+            <div className="footer-address"><span className="footer-address-icon"><Factory aria-hidden="true" /></span><p><strong>Karachi office</strong><br />C-175 Block A, North Nazimabad, Karachi</p></div>
+          </section>
+
+          <section className="footer-talk-column">
+            <h3>Talk to us</h3>
+            <div className="footer-contact-person"><span>Contact person</span><strong>Usman Hameed</strong><a href="tel:+923007226681">+92-300-7226681</a></div>
+            <div className="footer-contact-list">
+              <a href="tel:+92418787278">041-8787278</a><span>/</span><a href="tel:+92418787378">041-8787378</a>
+              <a href="mailto:info@hsonslabel.com">info@hsonslabel.com</a>
+              <a href="mailto:hsonslabel@gmail.com">hsonslabel@gmail.com</a>
+              <a href="https://www.hsonslabel.com" target="_blank" rel="noreferrer">www.hsonslabel.com</a>
+            </div>
+          </section>
+        </div>
+
+        <div className="footer-bottom">
+          <div className="footer-copyright">&copy; 2026 Hsons Label &amp; Printing Industries</div>
+          <p className="footer-bottom-tagline">Labels that carry your name.</p>
+          <div className="footer-socials" aria-label="Contact shortcuts">
+            <a href="mailto:info@hsonslabel.com" aria-label="Email H&Sons"><Mail aria-hidden="true" /></a>
+            <a href="tel:+923007226681" aria-label="Call H&Sons"><Phone aria-hidden="true" /></a>
+            <a href="https://wa.me/923007226681" target="_blank" rel="noreferrer" aria-label="Chat with H&Sons on WhatsApp"><svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M16 3.2a12.7 12.7 0 0 0-10.9 19.2L3.5 28.5l6.3-1.6A12.8 12.8 0 1 0 16 3.2Z" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round"/><path d="M12.1 9.7c-.3-.7-.6-.7-.9-.7h-.8c-.3 0-.7.1-1.1.5-.4.4-1.4 1.4-1.4 3.3s1.4 3.8 1.6 4.1c.2.3 2.7 4.3 6.6 5.8 3.3 1.3 4 .9 4.7.8.7-.1 2.2-.9 2.5-1.8.3-.9.3-1.7.2-1.8-.1-.2-.4-.3-.8-.5s-2.2-1.1-2.6-1.2c-.3-.1-.6-.2-.8.2-.2.3-1 1.2-1.2 1.5-.2.2-.4.3-.8.1-.4-.2-1.6-.6-3-1.8-1.1-1-1.8-2.2-2-2.5-.2-.4 0-.6.2-.8.2-.2.4-.5.6-.7.2-.2.3-.4.4-.6.1-.3 0-.5 0-.7-.1-.2-.8-2-1.1-2.7Z" fill="currentColor"/></svg></a>
+          </div>
+        </div>
+      </div>
+    </footer>
+  );
+}
+
+function SiteGate({ children, introPlaying, introRevealed, onIntroDone }) {
+  const siteClass = [
+    "hsi-site-content",
+    introPlaying ? "hsi-site-content--hidden" : "",
+    introRevealed ? "hsi-site-content--revealed" : "",
+  ].filter(Boolean).join(" ");
+
+  return (
+    <>
+      <div className={siteClass} inert={introPlaying ? true : undefined} aria-hidden={introPlaying ? "true" : undefined}>
+        {children}
+      </div>
+      {introPlaying && <Intro onDone={onIntroDone} />}
+    </>
+  );
+}
+
 function App() {
-  const [submitted, setSubmitted] = useState(false);
-  const [activeSection, setActiveSection] = useState("home");
+  const getRouteSection = (path) => path === "/labels" ? "labels-page" : path === "/about" ? "about-page" : path === "/quality" ? "quality-page" : path === "/certifications" ? "certifications-page" : path === "/brands" ? "brands-page" : path === "/contact" ? "contact-page" : "home";
+  const initialPathRef = useRef(window.location.pathname);
+  const [activeSection, setActiveSection] = useState(() => getRouteSection(window.location.pathname));
+  const [currentPath, setCurrentPath] = useState(window.location.pathname);
+  const [labelsLoading, setLabelsLoading] = useState(false);
   const [heroTitleChars, setHeroTitleChars] = useState(0);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(() =>
     window.matchMedia("(prefers-reduced-motion: reduce)").matches
   );
+  const [introPlaying, setIntroPlaying] = useState(() => {
+    if (window.location.pathname !== "/" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
+    if (!INTRO_ONCE_PER_SESSION) return true;
+    try { return window.sessionStorage.getItem(INTRO_SESSION_KEY) !== "1"; } catch { return true; }
+  });
+  const [introRevealed, setIntroRevealed] = useState(false);
+  const [labelsFeatureVisible, setLabelsFeatureVisible] = useState(false);
+  const [labelsStatValues, setLabelsStatValues] = useState([0, 0, 0, 0]);
   const [heroVideoFailed, setHeroVideoFailed] = useState(false);
   const heroVideoRef = useRef(null);
+  const labelsFeatureRef = useRef(null);
   const activeSectionLockRef = useRef(null);
 
+  const finishIntro = useCallback(() => {
+    setIntroPlaying(false);
+    setIntroRevealed(true);
+  }, []);
+
+  useLayoutEffect(() => {
+    if (introPlaying) return;
+    document.documentElement.classList.remove("hsi-intro-pending");
+    document.getElementById("hsi-prepaint")?.remove();
+  }, [introPlaying]);
+
   useEffect(() => {
+    if (introStartedThisDocument) return;
+    introStartedThisDocument = true;
+    if (initialPathRef.current === "/" && introPlaying && INTRO_ONCE_PER_SESSION) {
+      try { window.sessionStorage.setItem(INTRO_SESSION_KEY, "1"); } catch { /* Storage is optional. */ }
+    }
+  }, []);
+
+  useEffect(() => {
+    if (prefersReducedMotion && introPlaying) finishIntro();
+  }, [finishIntro, introPlaying, prefersReducedMotion]);
+
+  useEffect(() => {
+    if (!introRevealed) return undefined;
+    const timer = window.setTimeout(() => setIntroRevealed(false), 500);
+    return () => window.clearTimeout(timer);
+  }, [introRevealed]);
+
+  useEffect(() => {
+    if (currentPath !== "/" || introPlaying || !window.location.hash) return undefined;
+    const timer = window.setTimeout(() => {
+      document.getElementById(decodeURIComponent(window.location.hash.slice(1)))?.scrollIntoView({ behavior: prefersReducedMotion ? "auto" : "smooth" });
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [currentPath, introPlaying, prefersReducedMotion]);
+
+  useEffect(() => {
+    const updatePath = () => {
+      setCurrentPath(window.location.pathname);
+      setActiveSection(getRouteSection(window.location.pathname));
+    };
+    window.addEventListener("popstate", updatePath);
+    return () => window.removeEventListener("popstate", updatePath);
+  }, []);
+
+  useEffect(() => {
+    if (currentPath !== "/labels" && currentPath !== "/quality" && currentPath !== "/certifications") return undefined;
+    const selector = currentPath === "/labels" ? ".label-reveal" : currentPath === "/quality" ? ".quality-reveal" : ".cert-reveal";
+    const cards = [...document.querySelectorAll(selector)];
+    if (prefersReducedMotion || !("IntersectionObserver" in window)) {
+      cards.forEach((card) => card.classList.add("is-visible"));
+      return undefined;
+    }
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add("is-visible");
+        observer.unobserve(entry.target);
+      });
+    }, { threshold: 0.14, rootMargin: "0px 0px -6% 0px" });
+    cards.forEach((card) => observer.observe(card));
+    return () => observer.disconnect();
+  }, [currentPath, prefersReducedMotion]);
+
+  useEffect(() => {
+    if (currentPath !== "/") {
+      setActiveSection(getRouteSection(currentPath));
+      return undefined;
+    }
     const targets = navigation
+      .filter(({ href }) => href.startsWith("#"))
       .map(({ href }) => document.getElementById(href.slice(1)))
       .filter(Boolean);
     if (!targets.length) return undefined;
@@ -196,13 +410,52 @@ function App() {
       window.removeEventListener("pointerdown", resumeScrollTracking);
       window.removeEventListener("keydown", resumeScrollTracking);
     };
-  }, []);
+  }, [currentPath]);
 
   function handleNavigationClick(event, item) {
-    activeSectionLockRef.current = item.href.slice(1);
-    setActiveSection(item.href.slice(1));
     const mobileMenu = event.currentTarget.closest(".mobile-menu");
     if (mobileMenu) mobileMenu.open = false;
+
+    if (item.href.startsWith("/")) {
+      event.preventDefault();
+      const destination = new URL(item.href, window.location.origin);
+      const destinationPath = destination.pathname;
+      if (currentPath === destinationPath) {
+        if (destination.hash) document.querySelector(destination.hash)?.scrollIntoView({ behavior: prefersReducedMotion ? "auto" : "smooth" });
+        return;
+      }
+      if (destinationPath === "/labels") {
+        setActiveSection("labels-page");
+        const finishNavigation = () => {
+          window.history.pushState({}, "", `${destinationPath}${destination.hash}`);
+          setCurrentPath(destinationPath);
+          setLabelsLoading(false);
+          window.scrollTo(0, 0);
+        };
+        if (prefersReducedMotion) {
+          finishNavigation();
+        } else {
+          setLabelsLoading(true);
+          window.setTimeout(finishNavigation, 900);
+        }
+      } else {
+        window.history.pushState({}, "", `${destinationPath}${destination.hash}`);
+        setCurrentPath(destinationPath);
+        setActiveSection(getRouteSection(destinationPath));
+        window.scrollTo(0, 0);
+        if (destination.hash) window.setTimeout(() => document.querySelector(destination.hash)?.scrollIntoView({ behavior: prefersReducedMotion ? "auto" : "smooth" }), 0);
+      }
+      return;
+    }
+
+    if (currentPath !== "/" && item.href.startsWith("#")) {
+      event.preventDefault();
+      window.location.href = `/${item.href}`;
+      return;
+    }
+
+    activeSectionLockRef.current = item.href.slice(1);
+    setActiveSection(item.href.slice(1));
   }
 
   useEffect(() => {
@@ -213,19 +466,61 @@ function App() {
   }, []);
 
   useEffect(() => {
+    if (currentPath === "/labels") return undefined;
+    const section = labelsFeatureRef.current;
+    if (!section) return undefined;
+    if (prefersReducedMotion || !("IntersectionObserver" in window)) {
+      setLabelsFeatureVisible(true);
+      return undefined;
+    }
+
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      setLabelsFeatureVisible(true);
+      observer.disconnect();
+    }, { threshold: 0.18, rootMargin: "0px 0px -8% 0px" });
+
+    observer.observe(section);
+    return () => observer.disconnect();
+  }, [prefersReducedMotion, currentPath]);
+
+  useEffect(() => {
+    if (!labelsFeatureVisible) return undefined;
+    const targets = [1985, 12, 3, 10];
+    if (prefersReducedMotion) {
+      setLabelsStatValues(targets);
+      return undefined;
+    }
+
+    const duration = 1600;
+    const startedAt = performance.now();
+    let frameId;
+    const countUp = (now) => {
+      const progress = Math.min((now - startedAt) / duration, 1);
+      const easedProgress = 1 - ((1 - progress) ** 3);
+      setLabelsStatValues(targets.map((target) => Math.round(target * easedProgress)));
+      if (progress < 1) frameId = window.requestAnimationFrame(countUp);
+    };
+
+    frameId = window.requestAnimationFrame(countUp);
+    return () => window.cancelAnimationFrame(frameId);
+  }, [labelsFeatureVisible, prefersReducedMotion]);
+
+  useEffect(() => {
     const video = heroVideoRef.current;
     if (!video) return;
-    if (prefersReducedMotion) {
+    if (introPlaying || prefersReducedMotion) {
       video.pause();
       return;
     }
 
     video.play().then(() => setHeroVideoFailed(false)).catch(() => setHeroVideoFailed(true));
-  }, [prefersReducedMotion]);
+  }, [introPlaying, prefersReducedMotion, currentPath]);
 
   useEffect(() => {
     const titleLength = "Add value toyour brand".length;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (currentPath !== "/" || introPlaying) return undefined;
+    if (prefersReducedMotion) {
       setHeroTitleChars(titleLength);
       return undefined;
     }
@@ -244,46 +539,159 @@ function App() {
       window.clearTimeout(startTimer);
       window.clearInterval(typingTimer);
     };
-  }, []);
+  }, [currentPath, introPlaying, prefersReducedMotion]);
 
-  function handleEnquiry(event) {
-    event.preventDefault();
-    const formData = new FormData(event.currentTarget);
-    const details = [
-      `Name: ${String(formData.get("name") ?? "")}`,
-      `Email: ${String(formData.get("email") ?? "")}`,
-      `Phone: ${String(formData.get("phone") ?? "")}`,
-      `Label type: ${String(formData.get("labelType") ?? "")}`,
-      `Quantity: ${String(formData.get("quantity") ?? "")}`,
-      `Message: ${String(formData.get("message") ?? "")}`,
-    ].join("\n");
+  const isNavigationActive = (item) => activeSection === (item.href === "/labels" ? "labels-page" : item.href === "/about" ? "about-page" : item.href === "/quality" ? "quality-page" : item.href === "/certifications" ? "certifications-page" : item.href === "/brands" ? "brands-page" : item.href === "/contact" ? "contact-page" : item.href.slice(1));
 
-    window.location.href = `mailto:info@hsonslabel.com?subject=${encodeURIComponent("Website enquiry")}&body=${encodeURIComponent(details)}`;
-    setSubmitted(true);
+  if (currentPath === "/about") {
+    return (
+      <SiteGate introPlaying={introPlaying} introRevealed={introRevealed} onIntroDone={finishIntro}>
+        <div className="hs-site about-page-shell"><AboutPage /></div>
+      </SiteGate>
+    );
+  }
+
+  if (currentPath === "/quality") {
+    return (
+      <SiteGate introPlaying={introPlaying} introRevealed={introRevealed} onIntroDone={finishIntro}>
+        <div className="hs-site quality-page-shell">
+          <SiteNavigation navigation={navigation} onNavigate={handleNavigationClick} isNavigationActive={isNavigationActive} />
+          <QualityPage />
+          <SiteFooter onNavigate={handleNavigationClick} />
+        </div>
+      </SiteGate>
+    );
+  }
+
+  if (currentPath === "/certifications") {
+    return (
+      <SiteGate introPlaying={introPlaying} introRevealed={introRevealed} onIntroDone={finishIntro}>
+        <div className="hs-site certifications-page-shell">
+          <SiteNavigation navigation={navigation} onNavigate={handleNavigationClick} isNavigationActive={isNavigationActive} />
+          <CertificationsPage />
+          <SiteFooter onNavigate={handleNavigationClick} />
+        </div>
+      </SiteGate>
+    );
+  }
+
+  if (currentPath === "/brands") {
+    return (
+      <SiteGate introPlaying={introPlaying} introRevealed={introRevealed} onIntroDone={finishIntro}>
+        <div className="hs-site brands-page-shell">
+          <SiteNavigation navigation={navigation} onNavigate={handleNavigationClick} isNavigationActive={isNavigationActive} />
+          <BrandsPage />
+          <SiteFooter onNavigate={handleNavigationClick} />
+        </div>
+      </SiteGate>
+    );
+  }
+
+  if (currentPath === "/contact") {
+    return (
+      <SiteGate introPlaying={introPlaying} introRevealed={introRevealed} onIntroDone={finishIntro}>
+        <div className="hs-site contact-page-shell">
+          <SiteNavigation navigation={navigation} onNavigate={handleNavigationClick} isNavigationActive={isNavigationActive} />
+          <ContactPage />
+          <SiteFooter onNavigate={handleNavigationClick} />
+        </div>
+      </SiteGate>
+    );
+  }
+
+  if (currentPath === "/labels") {
+    return (
+      <SiteGate introPlaying={introPlaying} introRevealed={introRevealed} onIntroDone={finishIntro}>
+      <div className="hs-site labels-page">
+        <LabelScene labels={sceneLabels} />
+        <header className="site-header labels-page-header">
+          <a className="brand-mark" href="/#home" aria-label="H&Sons home" onClick={(event) => handleNavigationClick(event, { href: "#home" })}>
+            <img src="/images/hsons-green-printing-logo-transparent.png" alt="H&Sons Label & Printing Industries" />
+          </a>
+          <nav className="desktop-nav" aria-label="Main navigation">
+            {navigation.map((item) => (
+              <a key={item.label} href={item.href.startsWith("/") ? item.href : `/${item.href}`} className={isNavigationActive(item) ? "active" : undefined} aria-current={isNavigationActive(item) ? "page" : undefined} onClick={(event) => handleNavigationClick(event, item)}>{item.label}</a>
+            ))}
+          </nav>
+          <details className="mobile-menu">
+            <summary className="mobile-menu-toggle" aria-label="Open menu"><Menu aria-hidden="true" /></summary>
+            <nav className="mobile-menu-panel" aria-label="Mobile navigation">
+              {navigation.map((item) => (
+                <a key={item.label} href={item.href.startsWith("/") ? item.href : `/${item.href}`} className={isNavigationActive(item) ? "active" : undefined} aria-current={isNavigationActive(item) ? "page" : undefined} onClick={(event) => handleNavigationClick(event, item)}>{item.label}</a>
+              ))}
+              <a className="mobile-menu-cta" href="/contact#enquiry" onClick={(event) => handleNavigationClick(event, { href: "/contact#enquiry" })}>Request a Sample <ArrowRight aria-hidden="true" /></a>
+            </nav>
+          </details>
+          <Button asChild size="sm" className="sample-button header-sample">
+            <a href="/contact#enquiry" aria-label="Request a sample" onClick={(event) => handleNavigationClick(event, { href: "/contact#enquiry" })}><span className="header-sample-text">Request a Sample</span><ArrowRight aria-hidden="true" /></a>
+          </Button>
+        </header>
+
+        <main className="labels-page-main">
+          <section className="labels-page-intro">
+            <div>
+              <p className="labels-page-eyebrow">WOVEN • SATIN • PRINTED • BADGES</p>
+              <h1>Labels made to carry <span>your name.</span></h1>
+              <p>Explore H&amp;Sons woven labels, printed labels and badges, made with care in Faisalabad since 1985.</p>
+              <Button asChild size="sm" className="button-lime"><a href="/contact#enquiry" onClick={(event) => handleNavigationClick(event, { href: "/contact#enquiry" })}>Request a sample <ArrowRight aria-hidden="true" /></a></Button>
+            </div>
+            <div className="labels-page-intro-gallery" aria-label="Original H&Sons label designs">
+              {[sceneLabels[3], sceneLabels[9], sceneLabels[15], sceneLabels[19]].map((label) => <img key={label.src} src={label.src} alt={label.name} />)}
+            </div>
+          </section>
+
+          <section className="labels-page-catalog" id="labels">
+            <div className="labels-list-heading">
+              <p>THE COLLECTION</p>
+              <h2>Find the right label for your brand.</h2>
+              <span>Browse every design by label type.</span>
+            </div>
+            <nav className="label-category-index" aria-label="Label categories">
+              {labelCategories.map((category, index) => <a href={`#${category.id}`} key={category.id}><span>{`0${index + 1}`}</span>{category.title}<ArrowRight aria-hidden="true" /></a>)}
+            </nav>
+
+            <div className="label-category-sections">
+              {labelCategories.map((category, categoryIndex) => (
+                <section className="label-category-section" id={category.id} key={category.id} aria-labelledby={`${category.id}-title`}>
+                  <header className="label-category-heading label-reveal">
+                    <span className="label-category-number">{`0${categoryIndex + 1}`}</span>
+                    <div><p>LABEL CATEGORY</p><h2 id={`${category.id}-title`}>{category.title}</h2><span>{category.intro}</span></div>
+                    <span className="label-category-count">{String(category.items.length).padStart(2, "0")} designs</span>
+                  </header>
+                  <div className="category-label-list">
+                    {category.items.map(([image, alt], index) => {
+                      const labelIndex = sceneLabels.findIndex((label) => label.src.endsWith(encodeURIComponent(image)));
+                      const labelName = image.replace(/^\d+_(?:woven|satin|print|badge)_/, "").replace(/\.webp$/, "").split("_").map((word) => word ? word[0].toUpperCase() + word.slice(1) : "").join(" ");
+                      return (
+                        <article className={`label-scroll-stage${labelIndex % 2 ? " label-scroll-stage--right" : ""}`} data-label-idx={labelIndex} key={image}>
+                          <div className={`label-scroll-card label-reveal${labelIndex % 2 ? " label-scroll-card--reverse" : ""}`} style={{ "--ry": labelIndex % 2 ? "-18deg" : "18deg" }}>
+                            <img src={sceneLabels[labelIndex].src} alt={alt} loading="lazy" />
+                            <span className="label-scroll-count">{String(index + 1).padStart(2, "0")} / {String(category.items.length).padStart(2, "0")}</span>
+                            <p>{category.title.toUpperCase()} · H&amp;SONS COLLECTION</p>
+                            <h3>{labelName} {category.title.toLowerCase()}</h3>
+                            <span className="label-scroll-description">{category.intro}</span>
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+                </section>
+              ))}
+            </div>
+          </section>
+        </main>
+
+        <SiteFooter onNavigate={handleNavigationClick} />
+      </div>
+      </SiteGate>
+    );
   }
 
   return (
+    <SiteGate introPlaying={introPlaying} introRevealed={introRevealed} onIntroDone={finishIntro}>
     <div className="hs-site">
+      {labelsLoading && <div className="labels-transition" role="status" aria-live="polite"><img src="/images/hsons-green-printing-logo-transparent.png" alt="" /><span>Preparing your labels</span><i /></div>}
       <div className="hero-shell">
-      <div className="hero-image-stack" aria-hidden="true">
-        <video
-          ref={heroVideoRef}
-          className="hero-background-video"
-          autoPlay
-          muted
-          loop
-          playsInline
-          preload="auto"
-          poster="/images/hsons_presenter_poster.jpg"
-          hidden={prefersReducedMotion || heroVideoFailed}
-          onError={() => setHeroVideoFailed(true)}
-          onPlaying={() => setHeroVideoFailed(false)}
-        >
-          <source src="/videos/hsons_presenter_landscape.webm" type="video/webm" />
-          <source src="/videos/hsons_presenter_landscape.mp4" type="video/mp4" />
-        </video>
-      </div>
-      <div className="hero-shade" />
       <div className="hero-premium-badge" aria-label="Premium Quality">
         <span>Premium</span>
         <span>Quality</span>
@@ -294,7 +702,7 @@ function App() {
       </div>
       <header className="site-header">
         <a className="brand-mark" href="#home" aria-label="H&Sons home">
-          <img src="/images/hsons-logo-original.png" alt="H&Sons Label & Printing Industries" />
+          <img src="/images/hsons-green-printing-logo-transparent.png" alt="H&Sons Label & Printing Industries" />
         </a>
 
         <nav className="desktop-nav" aria-label="Main navigation">
@@ -302,8 +710,8 @@ function App() {
             <a
               key={item.label}
               href={item.href}
-              className={activeSection === item.href.slice(1) ? "active" : undefined}
-              aria-current={activeSection === item.href.slice(1) ? "location" : undefined}
+              className={isNavigationActive(item) ? "active" : undefined}
+              aria-current={isNavigationActive(item) ? "location" : undefined}
               onClick={(event) => handleNavigationClick(event, item)}
             >
               {item.label}
@@ -320,26 +728,49 @@ function App() {
               <a
                 key={item.label}
                 href={item.href}
-                className={activeSection === item.href.slice(1) ? "active" : undefined}
-                aria-current={activeSection === item.href.slice(1) ? "location" : undefined}
+                className={isNavigationActive(item) ? "active" : undefined}
+                aria-current={isNavigationActive(item) ? "location" : undefined}
                 onClick={(event) => handleNavigationClick(event, item)}
               >
                 {item.label}
               </a>
             ))}
-            <a className="mobile-menu-cta" href="#enquiry" onClick={(event) => handleNavigationClick(event, { href: "#enquiry" })}>
+            <a className="mobile-menu-cta" href="/contact#enquiry" onClick={(event) => handleNavigationClick(event, { href: "/contact#enquiry" })}>
               Request a Sample <ArrowRight aria-hidden="true" />
             </a>
           </nav>
         </details>
 
         <Button asChild size="sm" className="sample-button header-sample">
-          <a href="#enquiry" aria-label="Request a sample" onClick={(event) => handleNavigationClick(event, { href: "#enquiry" })}>
+          <a href="/contact#enquiry" aria-label="Request a sample" onClick={(event) => handleNavigationClick(event, { href: "/contact#enquiry" })}>
             <span className="header-sample-text">Request a Sample</span>
             <ArrowRight aria-hidden="true" />
           </a>
         </Button>
       </header>
+
+      <div className="hero-image-stack" aria-hidden="true">
+        <video
+          ref={heroVideoRef}
+          className="hero-background-video"
+          autoPlay={!introPlaying && !prefersReducedMotion && !heroVideoFailed}
+          muted
+          loop
+          playsInline
+          preload="auto"
+          poster="/images/hsons_presenter_poster.jpg"
+          hidden={prefersReducedMotion || heroVideoFailed}
+          onError={() => {
+            heroVideoRef.current?.pause();
+            setHeroVideoFailed(true);
+          }}
+          onPlaying={() => setHeroVideoFailed(false)}
+        >
+          <source src="/videos/hsons_presenter_landscape.webm" type="video/webm" />
+          <source src="/videos/hsons_presenter_landscape.mp4" type="video/mp4" />
+        </video>
+      </div>
+      <div className="hero-shade" />
 
         <section className="hero-section" id="home" aria-labelledby="hero-title">
           <div className="hero-content">
@@ -385,30 +816,46 @@ function App() {
 
       <main>
 
-        <section className="label-ribbon" aria-label="Label samples">
+        <section className="label-ribbon" id="machinery" aria-label="Featured machinery" tabIndex={0}>
           <div className="label-ribbon-track">
-            {[...labelSamples, ...labelSamples].map((sample, index) => (
-              <div
-                className="label-ribbon-item"
-                key={`${sample.image}-${index}`}
-                aria-hidden={index >= labelSamples.length}
-              >
-                <img
-                  src={sample.image}
-                  alt=""
-                  aria-hidden="true"
-                />
+            {[0, 1, 2, 3].map((copyIndex) => (
+              <div className="label-ribbon-set" key={`set-${copyIndex}`} aria-hidden={copyIndex > 0}>
+                {machines.map((machine) => (
+                  <div className="label-ribbon-item" key={machine.crop}>
+                    <div className="label-ribbon-photo-frame">
+                      <img
+                        className={`machine-ribbon-photo--${machine.crop}`}
+                        src={machine.image}
+                        alt={machine.alt}
+                      />
+                    </div>
+                    <span className="label-ribbon-caption">{machine.label}</span>
+                  </div>
+                ))}
               </div>
             ))}
           </div>
         </section>
 
-        <section className="labels-feature" id="industries" aria-labelledby="labels-title">
-          <img
+        <section
+          ref={labelsFeatureRef}
+          className={`labels-feature${labelsFeatureVisible ? " labels-feature--visible" : ""}`}
+          id="industries"
+          aria-labelledby="labels-title"
+        >
+          <video
             className="labels-feature-photo"
-            src="/images/weaving-floor.webp"
-            alt="Swiss jacquard looms weaving green and cream textile"
-          />
+            autoPlay
+            muted
+            loop
+            playsInline
+            preload="metadata"
+            poster="/images/textile-gallery.webp"
+            aria-hidden="true"
+            tabIndex={-1}
+          >
+            <source src="/images/lablesvideo_landscape.mp4" type="video/mp4" />
+          </video>
           <div className="labels-feature-shade" />
           <div className="labels-feature-content">
             <h2 id="labels-title">
@@ -422,7 +869,7 @@ function App() {
             </p>
             <div className="hero-actions">
               <Button asChild size="sm" className="button-lime">
-                <a href="#enquiry">
+                <a href="/contact#enquiry">
                   Request a sample <ArrowRight aria-hidden="true" />
                 </a>
               </Button>
@@ -437,19 +884,19 @@ function App() {
           <div className="stats-row" aria-label="Production highlights">
             <div className="stat-item">
               <CalendarDays aria-hidden="true" />
-              <span><strong>1985</strong><small>established</small></span>
+              <span><strong>{labelsStatValues[0]}</strong><small>established</small></span>
             </div>
             <div className="stat-item">
               <Palette aria-hidden="true" />
-              <span><strong>12 colours</strong><small>per woven label</small></span>
+              <span><strong>{labelsStatValues[1]} colours</strong><small>per woven label</small></span>
             </div>
             <div className="stat-item">
               <Truck aria-hidden="true" />
-              <span><strong>3 days</strong><small>rush delivery</small></span>
+              <span><strong>{labelsStatValues[2]} days</strong><small>rush delivery</small></span>
             </div>
             <div className="stat-item">
               <Clock3 aria-hidden="true" />
-              <span><strong>10 days</strong><small>standard delivery</small></span>
+              <span><strong>{labelsStatValues[3]} days</strong><small>standard delivery</small></span>
             </div>
           </div>
         </section>
@@ -479,42 +926,80 @@ function App() {
             <span />
             <h2>OUR LABELS</h2>
             <span />
+            <p>Damask, satin, printed labels and badges.</p>
           </div>
           <div className="product-grid" id="products">
-            {products.map((product) => (
+            {products.map((product, index) => (
               <article className="product-card" key={product.title}>
                 <div className={`product-art product-art--${product.style}`}>
-                  <span className={`woven-tag woven-tag--${product.style}`}>H&amp;Sons</span>
+                  <span className="product-art-number">{`0${index + 1}`}</span>
+                  <div className="product-art-samples">
+                    {product.images.map((image) => (
+                      <img key={image.src} src={image.src} alt={image.alt} />
+                    ))}
+                  </div>
                 </div>
-                <h3>{product.title}</h3>
-                <p>{product.description}</p>
+                <div className="product-card-copy">
+                  <h3>{product.title}</h3>
+                  <p>{product.description}</p>
+                  <ul className="product-features">
+                    {product.features.map((feature) => <li key={feature}>{feature}</li>)}
+                  </ul>
+                </div>
               </article>
             ))}
           </div>
-          <p className="product-note">
-            <BadgeCheck aria-hidden="true" />
-            Straight cut, centre fold, end fold, mitre/hanger fold or roll&nbsp; | &nbsp;Imported
-            100% polyester yarn, Pantone matching, AZO-free and colour-fastness standards.
-          </p>
+          <section className="label-samples" aria-labelledby="label-samples-title">
+            <div className="label-samples-header">
+              <div>
+                <h3 id="label-samples-title">LABEL SAMPLES</h3>
+                <p>Woven, satin, printed and badge labels from our collection.</p>
+              </div>
+              <div className="label-samples-filters" aria-label="Sample categories">
+                <span>Woven</span><span>Satin</span><span>HD print</span><span>Badges</span>
+              </div>
+            </div>
+            <div className="label-samples-grid">
+              {labelSamples.map(([image, alt]) => (
+                <div className="label-sample-tile" key={image}>
+                  <img src={`/images/lables-optimized/${image}`} alt={alt} loading="lazy" />
+                </div>
+              ))}
+            </div>
+            <div className="label-samples-actions">
+              <Button asChild size="sm" variant="outline" className="button-outline-light label-samples-button">
+                <a href="/labels" onClick={(event) => handleNavigationClick(event, { href: "/labels" })}>View Labels <ArrowRight aria-hidden="true" /></a>
+              </Button>
+            </div>
+          </section>
+          <div className="label-benefits" aria-label="Label options and materials">
+            <div><Palette aria-hidden="true" /><span><strong>Colours</strong><small>Up to 12 colours per woven label.</small></span></div>
+            <div><Sparkles aria-hidden="true" /><span><strong>Metallic thread</strong><small>Gold or silver on damask woven labels.</small></span></div>
+            <div><Scissors aria-hidden="true" /><span><strong>Folds</strong><small>Straight, centre, end, mitre, hanger or roll.</small></span></div>
+            <div><BadgeCheck aria-hidden="true" /><span><strong>Yarn</strong><small>Imported polyester, Pantone matched and AZO-free.</small></span></div>
+          </div>
         </section>
 
         <section className="quality-section" id="quality" aria-labelledby="quality-title">
-          <img
-            className="quality-photo"
-            src="/images/quality-inspection.webp"
-            alt="Quality inspector carefully checking a woven label"
-          />
-          <h2 id="quality-title">
-            Quality control,
-            <br />
-            our most important key.
-          </h2>
+          <div className="quality-photo-wrap">
+            <img
+              className="quality-photo"
+              src="/images/quality-inspection.webp"
+              alt="Quality inspector carefully checking a woven label"
+            />
+            <span className="quality-photo-badge"><BadgeCheck aria-hidden="true" /> Checked by hand,<br />before dispatch</span>
+          </div>
+          <div className="quality-copy">
+            <p className="quality-kicker">OUR PROCESS</p>
+            <h2 id="quality-title">Quality control,<br /><em>our most important key.</em></h2>
+            <a className="quality-learn-more" href="/quality" onClick={(event) => handleNavigationClick(event, { href: "/quality" })}>Learn more about our quality <ArrowRight aria-hidden="true" /></a>
+          </div>
           <ol className="process-list">
             {processSteps.map(({ label, Icon }, index) => (
               <li key={label}>
                 <span className="process-icon"><Icon aria-hidden="true" /></span>
+                <span className="process-number">{`0${index + 1}`}</span>
                 <span className="process-label">{label}</span>
-                {index < processSteps.length - 1 && <ArrowRight className="process-arrow" aria-hidden="true" />}
               </li>
             ))}
           </ol>
@@ -527,135 +1012,40 @@ function App() {
               <span className="section-rule" />
             </div>
             <div className="certification-list">
-              <span className="certification-item"><img src="/images/oeko-tex-logo.png" alt="OEKO-TEX" /><small>Standard 100 · Product Class 1</small></span>
-              <span className="certification-item"><img src="/images/bureau-veritas-logo.png" alt="Bureau Veritas" /><small>ISO 9001:2015</small></span>
-              <span>Product Class 1<small>Baby articles</small></span>
-              <span>AZO-free dyes<small>Colour-fast standards</small></span>
+              <article className="certification-card">
+                <span className="certification-mark"><img src="/images/oeko-tex-logo.png" alt="" /></span>
+                <strong>OEKO-TEX Standard 100</strong><small>Tested for harmful substances</small>
+              </article>
+              <article className="certification-card">
+                <span className="certification-mark certification-mark--leaf"><Sparkles aria-hidden="true" /></span>
+                <strong>OEKO-TEX Made in Green</strong><small>Sustainable production</small>
+              </article>
+              <article className="certification-card">
+                <span className="certification-mark certification-mark--recycle"><Globe aria-hidden="true" /></span>
+                <strong>Global Recycled Standard</strong><small>Recycled content verified</small>
+              </article>
+              <article className="certification-card">
+                <span className="certification-mark certification-mark--iso"><img src="/images/bureau-veritas-logo.png" alt="" /></span>
+                <strong>ISO 9001</strong><small>Certified by Bureau Veritas</small>
+              </article>
+              <article className="certification-card certification-card--featured">
+                <span className="certification-mark certification-mark--featured"><BadgeCheck aria-hidden="true" /></span>
+                <strong>OEKO-TEX Product Class 1</strong><small>Safe for baby articles</small>
+              </article>
             </div>
+            <a className="certifications-view-all" href="/certifications" onClick={(event) => handleNavigationClick(event, { href: "/certifications" })}>View all certificates <ArrowRight aria-hidden="true" /></a>
           </div>
-          <div className="brand-partners" id="brands">
-            <img src="/images/hsons-logo-original.png" alt="H&Sons Label & Printing Industries" />
-            <div><h2>Trusted since 1985</h2><small>Woven labels · tapes · textile branding</small></div>
+          <div className="brand-partners">
+            <img src="/images/hsons-green-printing-logo-transparent.png" alt="H&Sons Label & Printing Industries" />
+            <div><h2>Trusted since 1985</h2><small>Woven labels · tapes · textile branding</small><a href="/brands" onClick={(event) => handleNavigationClick(event, { href: "/brands" })}>Meet our clients <ArrowRight aria-hidden="true" /></a></div>
           </div>
         </section>
 
-        <section className="machinery-section" id="machinery" aria-labelledby="machinery-title">
-          <img
-            className="machinery-photo"
-            src="/images/weaving-floor.webp"
-            alt="Modern Müller-style jacquard weaving machine"
-          />
-          <div className="machinery-shade" />
-          <div className="machinery-copy">
-            <p className="machinery-kicker">OUR MACHINERY</p>
-            <h2 id="machinery-title">World-class technology for superior quality.</h2>
-            <Button asChild size="sm" className="button-lime machinery-button">
-              <a href="#enquiry">
-                Explore Our Machinery <ArrowRight aria-hidden="true" />
-              </a>
-            </Button>
-          </div>
-          <div className="machinery-detail">
-            <h3>Müller MUGRIP MBJ-8</h3>
-            <p>Swiss Jacquard Loom</p>
-            <div className="machine-gallery">
-              {machines.map((machine) => (
-                <div className="machine-gallery-item" key={machine.label}>
-                  <img
-                    className={`machine-ribbon-photo--${machine.crop}`}
-                    src={machine.image}
-                    alt=""
-                    aria-hidden="true"
-                  />
-                  <span>{machine.label}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-          <div className="machine-360" aria-label="360 degree machinery view">
-            <Factory aria-hidden="true" />
-            <span>360°</span>
-          </div>
-        </section>
-
-        <section className="enquiry-section" id="enquiry" aria-labelledby="enquiry-title">
-          <div className="enquiry-intro">
-            <h2 id="enquiry-title">Enquiry &amp; Order</h2>
-            <p>Get in touch for samples or custom requirements.</p>
-          </div>
-          <form className="enquiry-form" onSubmit={handleEnquiry}>
-            <label className="sr-only" htmlFor="enquiry-name">Your name</label>
-            <input id="enquiry-name" name="name" placeholder="Your Name *" autoComplete="name" required />
-            <label className="sr-only" htmlFor="enquiry-email">Your email</label>
-            <input id="enquiry-email" name="email" type="email" placeholder="Your Email *" autoComplete="email" required />
-            <label className="sr-only" htmlFor="enquiry-phone">Your phone</label>
-            <input id="enquiry-phone" name="phone" type="tel" placeholder="Your Phone *" autoComplete="tel" required />
-            <label className="sr-only" htmlFor="enquiry-label-type">Label type</label>
-            <select id="enquiry-label-type" name="labelType" defaultValue="">
-              <option value="" disabled>Label Type</option>
-              <option>Damask woven labels</option>
-              <option>Woven satin labels</option>
-              <option>HD print labels</option>
-              <option>Woven badges &amp; patches</option>
-            </select>
-            <label className="quantity-field" htmlFor="enquiry-quantity">
-              <span>Quantity</span>
-              <input id="enquiry-quantity" name="quantity" type="range" min="100" max="10000" step="100" defaultValue="3000" />
-            </label>
-            <label className="sr-only" htmlFor="enquiry-message">Your message</label>
-            <input id="enquiry-message" name="message" placeholder="Your Message *" required />
-            <Button type="submit" size="sm" className="sample-button submit-button">
-              Send Enquiry <ArrowRight aria-hidden="true" />
-            </Button>
-            {submitted && (
-              <p className="enquiry-status" role="status">
-                Your email app is opening with your enquiry details.
-              </p>
-            )}
-          </form>
-        </section>
       </main>
 
-      <footer className="site-footer">
-        <div className="footer-main">
-          <a className="footer-brand" href="#home" aria-label="H&Sons home">
-            <img src="/images/hsons-logo-original.png" alt="H&Sons Label & Printing Industries" />
-          </a>
-          <div className="footer-contact-person">
-            <span>Contact Person</span>
-            <strong>Usman Hameed</strong>
-          </div>
-          <div className="footer-location">
-            <MapPin aria-hidden="true" />
-            <p><strong>Factory:</strong><br />Plot# 4003, Ashrafabad, near Millat Chowk,<br />Sheikhupura Road, Faisalabad<br /><br /><strong>Karachi Office:</strong><br />C-175 Block A, North Nazimabad, Karachi</p>
-          </div>
-          <div className="footer-phones">
-            <a href="tel:+923007226681"><Phone aria-hidden="true" /> +92-300-7226681</a>
-            <a href="tel:+92418787278"><Phone aria-hidden="true" /> 041-8787278</a>
-            <a href="tel:+92418787378"><Phone aria-hidden="true" /> 041-8787378</a>
-          </div>
-          <div className="footer-online">
-            <a href="mailto:info@hsonslabel.com"><Mail aria-hidden="true" /> info@hsonslabel.com</a>
-            <a href="mailto:hsonslabel@gmail.com"><Mail aria-hidden="true" /> hsonslabel@gmail.com</a>
-            <a href="https://www.hsonslabel.com" target="_blank" rel="noreferrer"><Globe aria-hidden="true" /> www.hsonslabel.com</a>
-          </div>
-          <a className="whatsapp-link" href="https://wa.me/923007226681" target="_blank" rel="noreferrer" aria-label="Chat with H&Sons on WhatsApp">
-            <MessageCircle aria-hidden="true" />
-          </a>
-          <nav className="footer-quick-links" aria-label="Quick links">
-            <strong>Quick Links</strong>
-            {navigation.map((item) => (
-              <a
-                key={item.label}
-                href={item.href}
-                onClick={(event) => handleNavigationClick(event, item)}
-              >{item.label}</a>
-            ))}
-          </nav>
-        </div>
-        <div className="footer-copyright">&copy; 2026 Hsons Label &amp; Printing Industries</div>
-      </footer>
+      <SiteFooter onNavigate={handleNavigationClick} />
     </div>
+    </SiteGate>
   );
 }
 createRoot(document.getElementById('root')).render(<App />);
