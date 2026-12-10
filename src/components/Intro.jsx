@@ -1,5 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { introLines, introStamp } from "../data/introCopy.js";
+import { useAudio } from "../audio/AudioProvider.jsx";
 
 export const INTRO_ONCE_PER_SESSION = false;
 
@@ -12,32 +13,11 @@ const dur = (text) => text.length * T + HOLD;
 const STEPS = [dur(introLines[0] ?? ""), dur(introLines[1] ?? ""), dur(introLines[2] ?? ""), dur(introStamp), CARDS.length * 160 + 900, 750, 900];
 const COUNT_MS = STEPS.slice(0, 5).reduce((total, stepDuration) => total + stepDuration, 0);
 
-let audioContext = null;
 const NOTES = [523.25, 587.33, 659.25, 783.99, 880, 1046.5];
 
-function bell(index, oscillators) {
-  try {
-    audioContext ??= new AudioContext();
-    if (audioContext.state === "suspended") void audioContext.resume().catch(() => {});
-    const frequency = NOTES[index % NOTES.length] ?? 660;
-    const now = audioContext.currentTime;
-    [1, 2.76, 5.4].forEach((multiple, partial) => {
-      const oscillator = audioContext.createOscillator();
-      const gain = audioContext.createGain();
-      oscillator.type = "sine";
-      oscillator.frequency.value = frequency * multiple;
-      gain.gain.setValueAtTime(1e-4, now);
-      gain.gain.exponentialRampToValueAtTime(0.12 / (partial + 1), now + 0.01);
-      gain.gain.exponentialRampToValueAtTime(1e-4, now + 3 / (partial + 1));
-      oscillator.connect(gain).connect(audioContext.destination);
-      oscillators.add(oscillator);
-      oscillator.addEventListener("ended", () => oscillators.delete(oscillator), { once: true });
-      oscillator.start(now);
-      oscillator.stop(now + 3.2);
-    });
-  } catch {
-    // Audio is optional and may be blocked by the browser.
-  }
+function bell(index, play) {
+  const frequency = NOTES[index % NOTES.length] ?? 660;
+  play("intro-bell", { frequency });
 }
 
 function TypeLine({ text, className }) {
@@ -58,27 +38,14 @@ function TypeLine({ text, className }) {
 
 /** Reference A intro: typewriter lines, card pop with bells, card blast with chord + flash, then fade. */
 export default function Intro({ onDone }) {
+  const { unlocked, muted, unlock, play, toggleMute } = useAudio();
   const [step, setStep] = useState(0);
   const [year, setYear] = useState(1985);
-  const [soundEnabled, setSoundEnabled] = useState(false);
   const stopCounter = useRef(false);
   const skipButtonRef = useRef(null);
   const soundTimers = useRef(new Set());
-  const oscillators = useRef(new Set());
   const playedSoundSteps = useRef(new Set());
-
-  const enableSound = () => {
-    try {
-      audioContext ??= new AudioContext();
-      if (audioContext.state === "suspended") {
-        void audioContext.resume().then(() => setSoundEnabled(audioContext?.state === "running")).catch(() => {});
-      } else {
-        setSoundEnabled(audioContext.state === "running");
-      }
-    } catch {
-      // Audio is optional and may be blocked by the browser.
-    }
-  };
+  const unlockBellPlayed = useRef(false);
 
   useLayoutEffect(() => {
     document.body.classList.add("hsi-scroll-locked");
@@ -89,22 +56,8 @@ export default function Intro({ onDone }) {
       document.body.classList.remove("hsi-scroll-locked");
       soundTimers.current.forEach((timer) => window.clearTimeout(timer));
       soundTimers.current.clear();
-      oscillators.current.clear();
     };
   }, []);
-
-  useEffect(() => {
-    const unlock = (event) => {
-      if (event.key === "Escape" || event.target?.closest?.(".hsi-skip, .hsi-sound")) return;
-      enableSound();
-    };
-    window.addEventListener("pointerdown", unlock);
-    window.addEventListener("keydown", unlock);
-    return () => {
-      window.removeEventListener("pointerdown", unlock);
-      window.removeEventListener("keydown", unlock);
-    };
-  }, [soundEnabled]);
 
   useEffect(() => {
     stopCounter.current = false;
@@ -135,28 +88,35 @@ export default function Intro({ onDone }) {
   }, [step, onDone]);
 
   useEffect(() => {
-    if (!soundEnabled) return;
+    if (!unlocked || muted || unlockBellPlayed.current) return;
+    unlockBellPlayed.current = true;
+    play("intro-bell", { frequency: NOTES[0] });
+  }, [muted, play, unlocked]);
+
+  useEffect(() => {
     if (step === 4 && !playedSoundSteps.current.has("cards")) {
       playedSoundSteps.current.add("cards");
+      if (!unlocked || muted) return;
       ORDER.forEach((_, index) => {
         const timer = window.setTimeout(() => {
           soundTimers.current.delete(timer);
-          bell(index, oscillators.current);
+          bell(index, play);
         }, index * 160);
         soundTimers.current.add(timer);
       });
     }
     if (step >= 5 && step <= 6 && !playedSoundSteps.current.has("blast")) {
       playedSoundSteps.current.add("blast");
+      if (!unlocked || muted) return;
       [0, 2, 4, 1, 5, 3].forEach((note, index) => {
         const timer = window.setTimeout(() => {
           soundTimers.current.delete(timer);
-          bell(note, oscillators.current);
+          bell(note, play);
         }, step === 5 ? index * 220 + Math.random() * 120 : index * 120);
         soundTimers.current.add(timer);
       });
     }
-  }, [soundEnabled, step]);
+  }, [muted, play, step, unlocked]);
 
   useEffect(() => {
     const handleKeyDown = (event) => {
@@ -173,13 +133,21 @@ export default function Intro({ onDone }) {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [onDone, step]);
 
-  const skip = () => {
-    if (step < 5) {
-      setStep(5);
-    } else {
-      setStep(7);
-      onDone();
+  const skip = async () => {
+    soundTimers.current.forEach((timer) => window.clearTimeout(timer));
+    soundTimers.current.clear();
+    const didUnlock = await unlock();
+    if (didUnlock && !muted && !unlockBellPlayed.current) {
+      unlockBellPlayed.current = true;
+      play("intro-bell", { frequency: NOTES[0] });
     }
+    setStep(7);
+    onDone();
+  };
+
+  const toggleIntroSound = () => {
+    if (!unlocked && !muted) void unlock();
+    else toggleMute();
   };
 
   if (step >= 7) return null;
@@ -190,10 +158,10 @@ export default function Intro({ onDone }) {
         <span><span className="hsi-gold">{year}</span> / 2026</span>
         <span className="hsi-muted">HSONS · EST. 1985</span>
       </div>
-      <button type="button" className="hsi-sound" onClick={enableSound} data-enabled={soundEnabled} aria-label={soundEnabled ? "Bell sounds enabled" : "Enable bell sounds"}>
-          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>
-          <span className="hsi-sound-label">{soundEnabled ? "Sound on" : "Enable sound"}</span>
-          <span className="hsi-sound-short">{soundEnabled ? "On" : "Sound"}</span>
+      <button type="button" className="hsi-sound" onClick={toggleIntroSound} data-enabled={!muted} aria-pressed={!muted} aria-label={muted ? "Turn sound on" : "Turn sound off"}>
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4V5Z"/>{!muted && <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>}{muted && <path d="m16 9 5 6m0-6-5 6"/>}</svg>
+        <span className="hsi-sound-label">{muted ? "Sound off" : "Sound on"}</span>
+        <span className="hsi-sound-short">{muted ? "Off" : "On"}</span>
       </button>
       {step < 3 && <TypeLine key={step} text={introLines[step] ?? ""} className="hsi-line hsi-line--intro" />}
       {step === 3 && <TypeLine key="stamp" text={introStamp} className="hsi-line hsi-line--stamp" />}

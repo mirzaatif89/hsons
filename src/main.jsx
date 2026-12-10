@@ -1,4 +1,4 @@
-﻿import React, { useState } from "react";
+import React, { useState } from "react";
 import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import LabelScene from "./LabelScene.jsx";
@@ -8,6 +8,7 @@ import CertificationsPage from "./pages/CertificationsPage.jsx";
 import BrandsPage from "./pages/BrandsPage.jsx";
 import ContactPage from "./pages/ContactPage.jsx";
 import Intro, { INTRO_ONCE_PER_SESSION } from "./components/Intro.jsx";
+import { AudioProvider, useAudio } from "./audio/AudioProvider.jsx";
 import "./styles.css";
 import "./styles/intro.css";
 
@@ -87,6 +88,67 @@ const machines = [
   { label: "Warping machine", crop: "warp", image: "/images/warping-machine.webp", alt: "Warping machine at the H&Sons factory" },
   { label: "Roll form machine", crop: "roll", image: "/images/roll-form-machine.webp", alt: "Roll form machine at the H&Sons factory" },
 ];
+const heroHangingBrands = [
+  { id: "nike", label: "NIKE", chime: 523.25, length: 25.5, angle: 1 },
+  { id: "tommy-hilfiger", label: "TOMMY HILFIGER", chime: 587.33, length: 42, angle: -2, cardHeight: 48 },
+  { id: "zara", label: "ZARA", chime: 659.25, length: 17.5, angle: 4 },
+  { id: "levis", label: "LEVI’S", chime: 698.46, length: 34, angle: -1 },
+  { id: "adidas", label: "ADIDAS", chime: 783.99, length: 23.5, angle: 0 },
+  { id: "puma", label: "PUMA", chime: 880, length: 38, angle: 4 },
+];
+
+function BrandTag({ brand, active, onActivate, onDeactivate }) {
+  const lastActivationAt = useRef(0);
+  const activate = useCallback((options = {}) => {
+    const now = performance.now();
+    if (now - lastActivationAt.current < 150) return;
+    lastActivationAt.current = now;
+    onActivate(brand, options);
+  }, [brand, onActivate]);
+  const deactivate = useCallback((event) => {
+    if (event?.pointerType === "touch") return;
+    onDeactivate(brand.id);
+  }, [brand.id, onDeactivate]);
+
+  return (
+    <div className="hero-hanging-position" style={{ "--tag-length": `${brand.length}%`, "--tag-angle": `${brand.angle}deg`, "--tag-card-height": `${brand.cardHeight ?? 35.5}%` }}>
+      <div className={`hero-hanging-pendulum${active ? " is-active" : ""}`}>
+        <span className="hero-hanging-thread" aria-hidden="true" />
+        <button
+          className={`hero-hanging-label${active ? " is-active" : ""}`}
+          type="button"
+          aria-label={`${brand.label} hanging tag`}
+          aria-pressed={active}
+          onPointerEnter={(event) => { if (event.pointerType !== "touch") activate(); }}
+          onPointerDown={() => onActivate(brand, { gesture: true })}
+          onPointerLeave={deactivate}
+          onTouchStart={() => activate({ gesture: true })}
+          onFocus={() => activate({ gesture: true })}
+          onBlur={() => onDeactivate(brand.id)}
+        >
+          <span>{brand.label}</span>
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function AudioToggle({ unlocked, muted, onMuteToggle, onUnlock }) {
+  const label = muted ? "Sound off" : "Sound on";
+  return (
+    <button
+      className="hero-sound-toggle"
+      type="button"
+      aria-pressed={!muted}
+      aria-label={muted ? "Turn sound on" : "Turn sound off"}
+      title={label}
+      onClick={!unlocked && !muted ? () => void onUnlock() : onMuteToggle}
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"/>{!muted && <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>}{muted && <path d="m16 9 5 6m0-6-5 6"/>}</svg>
+      <span>{label}</span>
+    </button>
+  );
+}
 const products = [
   {
     title: "Damask woven labels",
@@ -276,6 +338,7 @@ function SiteGate({ children, introPlaying, introRevealed, onIntroDone }) {
 }
 
 function App() {
+  const { unlocked, muted, toggleMute, unlock, play } = useAudio();
   const getRouteSection = (path) => path === "/labels" ? "labels-page" : path === "/about" ? "about-page" : path === "/quality" ? "quality-page" : path === "/certifications" ? "certifications-page" : path === "/brands" ? "brands-page" : path === "/contact" ? "contact-page" : "home";
   const initialPathRef = useRef(window.location.pathname);
   const [activeSection, setActiveSection] = useState(() => getRouteSection(window.location.pathname));
@@ -294,13 +357,49 @@ function App() {
   const [labelsFeatureVisible, setLabelsFeatureVisible] = useState(false);
   const [labelsStatValues, setLabelsStatValues] = useState([0, 0, 0, 0]);
   const [heroVideoFailed, setHeroVideoFailed] = useState(false);
+  const [activeBrandTagId, setActiveBrandTagId] = useState(null);
   const heroVideoRef = useRef(null);
+  const activeBrandTimerRef = useRef(null);
+  const lastBrandChimeAtRef = useRef(new Map());
   const labelsFeatureRef = useRef(null);
   const activeSectionLockRef = useRef(null);
 
   const finishIntro = useCallback(() => {
     setIntroPlaying(false);
     setIntroRevealed(true);
+  }, []);
+
+  useEffect(() => () => {
+    if (activeBrandTimerRef.current) window.clearTimeout(activeBrandTimerRef.current);
+  }, []);
+
+  const playTagChime = useCallback((brand) => {
+    if (muted) return false;
+    const now = performance.now();
+    const lastPlayedAt = lastBrandChimeAtRef.current.get(brand.id);
+    if (lastPlayedAt !== undefined && now - lastPlayedAt < 150) return false;
+    lastBrandChimeAtRef.current.set(brand.id, now);
+    return play("brand-chime", { frequency: brand.chime });
+  }, [muted, play]);
+
+  const activateBrandTag = useCallback((brand, { gesture = false } = {}) => {
+    setActiveBrandTagId(brand.id);
+    if (activeBrandTimerRef.current) window.clearTimeout(activeBrandTimerRef.current);
+    activeBrandTimerRef.current = window.setTimeout(() => {
+      setActiveBrandTagId((activeId) => activeId === brand.id ? null : activeId);
+    }, 1200);
+    if (unlocked) playTagChime(brand);
+    else if (gesture && !muted) {
+      void unlock().then((didUnlock) => {
+        if (didUnlock) playTagChime(brand);
+      });
+    }
+  }, [muted, playTagChime, unlock, unlocked]);
+
+  const deactivateBrandTag = useCallback((id) => {
+    setActiveBrandTagId((activeId) => activeId === id ? null : activeId);
+    if (activeBrandTimerRef.current) window.clearTimeout(activeBrandTimerRef.current);
+    activeBrandTimerRef.current = null;
   }, []);
 
   useLayoutEffect(() => {
@@ -773,6 +872,23 @@ function App() {
       <div className="hero-shade" />
 
         <section className="hero-section" id="home" aria-labelledby="hero-title">
+          <div className="hero-hanging-tags" role="group" aria-label="Interactive hanging label tags">
+            <div className="hero-hanging-rail" aria-hidden="true" />
+            <div className="hero-hanging-list">
+              {heroHangingBrands.map((brand) => (
+                <BrandTag
+                  key={brand.id}
+                  brand={brand}
+                  active={activeBrandTagId === brand.id}
+                  onActivate={activateBrandTag}
+                  onDeactivate={deactivateBrandTag}
+                />
+              ))}
+            </div>
+          </div>
+          {!introPlaying && activeSection === "home" && (
+            <AudioToggle unlocked={unlocked} muted={muted} onMuteToggle={toggleMute} onUnlock={unlock} />
+          )}
           <div className="hero-content">
             <h1 id="hero-title" aria-label="Add value to your brand">
               <span className="hero-title-line-wrap" aria-hidden="true">
@@ -1048,7 +1164,7 @@ function App() {
     </SiteGate>
   );
 }
-createRoot(document.getElementById('root')).render(<App />);
+createRoot(document.getElementById('root')).render(<AudioProvider><App /></AudioProvider>);
 
 
 
