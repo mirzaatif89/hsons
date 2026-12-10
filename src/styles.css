@@ -638,12 +638,13 @@ a {
 }
 
 .label-ribbon {
+  position: relative;
+  z-index: 2;
   height: clamp(104px, 8vw, 116px);
-  margin: 4px 5px 0;
-  margin-bottom: 12px;
+  margin: -58px 5px 12px;
   overflow: hidden;
   border-radius: 8px;
-  background: transparent;
+  background: var(--color-paper);
 }
 
 .label-ribbon-track {
@@ -1752,6 +1753,7 @@ a {
   .label-ribbon {
     height: 76px;
     margin-inline: 6px;
+    margin-top: -38px;
   }
 
   .label-ribbon-item {
