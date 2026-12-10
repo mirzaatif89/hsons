@@ -312,45 +312,20 @@ a {
   isolation: auto;
   overflow: hidden;
   background: var(--color-deep-forest);
+  background-image: url("/images/hsons_presenter_poster.jpg");
+  background-position: right center;
+  background-size: cover;
 }
 
-.hero-image-stack img {
+.hero-background-video {
   position: absolute;
-  display: block;
-}
-
-.hero-factory-photo {
   z-index: 0;
   inset: 0;
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 48%;
-  filter: saturate(0.7) brightness(1.05);
-}
-
-.hero-textile-photo {
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center 54%;
-}
-
-.hero-presenter {
-  z-index: 5;
-  top: calc(var(--hero-nav-height) - 14px);
-  right: 10%;
-  bottom: auto;
-  width: auto;
-  max-width: none;
-  height: 72%;
-  object-fit: contain;
-  object-position: center bottom;
-  mask-image: linear-gradient(to top, transparent 0%, #000 10%);
-  -webkit-mask-image: linear-gradient(to top, transparent 0%, #000 10%);
-  animation: hero-presenter-arrive 1.5s cubic-bezier(0.2, 0.75, 0.25, 1) 0.1s both;
-  will-change: transform, opacity;
+  object-position: right center;
 }
 
 .hero-shade,
@@ -364,7 +339,7 @@ a {
 
 .hero-shade {
   z-index: 1;
-  background: linear-gradient(90deg, #04301a 0%, rgb(4 48 26 / 85%) 35%, transparent 70%), linear-gradient(0deg, rgb(0 20 10 / 22%), transparent 42%);
+  background: linear-gradient(to right, rgba(4, 48, 26, 0.92) 0%, rgba(4, 48, 26, 0.75) 35%, rgba(4, 48, 26, 0.2) 65%, transparent 85%);
 }
 
 .hero-premium-badge {
@@ -2118,6 +2093,18 @@ a {
 }
 
 @media (max-width: 767px) {
+  .hero-image-stack {
+    background-position: 70% center;
+  }
+
+  .hero-background-video {
+    object-position: 70% center;
+  }
+
+  .hero-shade {
+    background: linear-gradient(to right, rgba(4, 48, 26, 0.97) 0%, rgba(4, 48, 26, 0.9) 42%, rgba(4, 48, 26, 0.52) 76%, rgba(4, 48, 26, 0.2) 100%);
+  }
+
   .hero-section {
     align-items: flex-start;
     height: calc(var(--hero-nav-height) + 26rem + 127.5vw + 2.5rem);
@@ -2137,6 +2124,10 @@ a {
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+
+  .hero-background-video {
+    display: none;
   }
 
   .label-ribbon-track {

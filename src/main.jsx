@@ -1,5 +1,5 @@
 ﻿import React, { useState } from "react";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import "./styles.css";
 
@@ -146,6 +146,29 @@ const processSteps = [
 function App() {
   const [submitted, setSubmitted] = useState(false);
   const [heroTitleChars, setHeroTitleChars] = useState(0);
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(() =>
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
+  const [heroVideoFailed, setHeroVideoFailed] = useState(false);
+  const heroVideoRef = useRef(null);
+
+  useEffect(() => {
+    const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const updateMotionPreference = () => setPrefersReducedMotion(motionPreference.matches);
+    motionPreference.addEventListener("change", updateMotionPreference);
+    return () => motionPreference.removeEventListener("change", updateMotionPreference);
+  }, []);
+
+  useEffect(() => {
+    const video = heroVideoRef.current;
+    if (!video) return;
+    if (prefersReducedMotion) {
+      video.pause();
+      return;
+    }
+
+    video.play().then(() => setHeroVideoFailed(false)).catch(() => setHeroVideoFailed(true));
+  }, [prefersReducedMotion]);
 
   useEffect(() => {
     const titleLength = "Add value toyour brand".length;
@@ -189,9 +212,23 @@ function App() {
   return (
     <div className="hs-site">
       <div className="hero-shell">
-      <div className="hero-image-stack" role="img" aria-label="Textile mill presenter beside woven fabric and industrial looms">
-        <img className="hero-factory-photo" src="/images/modern-green-manufacturing-banner.webp" alt="" aria-hidden="true" />
-        <img className="hero-presenter" src="/images/female_bg-transparent.png" alt="" aria-hidden="true" />
+      <div className="hero-image-stack" aria-hidden="true">
+        <video
+          ref={heroVideoRef}
+          className="hero-background-video"
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="auto"
+          poster="/images/hsons_presenter_poster.jpg"
+          hidden={prefersReducedMotion || heroVideoFailed}
+          onError={() => setHeroVideoFailed(true)}
+          onPlaying={() => setHeroVideoFailed(false)}
+        >
+          <source src="/videos/hsons_presenter_landscape.webm" type="video/webm" />
+          <source src="/videos/hsons_presenter_landscape.mp4" type="video/mp4" />
+        </video>
       </div>
       <div className="hero-shade" />
       <div className="hero-premium-badge" aria-label="Premium Quality">
