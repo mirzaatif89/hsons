@@ -7,6 +7,7 @@ import QualityPage from "./pages/QualityPage.jsx";
 import CertificationsPage from "./pages/CertificationsPage.jsx";
 import BrandsPage from "./pages/BrandsPage.jsx";
 import ContactPage from "./pages/ContactPage.jsx";
+import MachineryPage from "./pages/MachineryPage.jsx";
 import Intro, { INTRO_ONCE_PER_SESSION } from "./components/Intro.jsx";
 import { AudioProvider, useAudio } from "./audio/AudioProvider.jsx";
 import "./styles.css";
@@ -70,7 +71,7 @@ const navigation = [
   { label: "Quality", href: "/quality" },
   { label: "Certifications", href: "/certifications" },
   { label: "Brands", href: "/brands" },
-  { label: "Machinery", href: "#machinery" },
+  { label: "Machinery", href: "/machinery" },
   { label: "Contact", href: "/contact" },
 ];
 
@@ -120,9 +121,8 @@ function BrandTag({ brand, active, onActivate, onDeactivate }) {
           aria-label={`${brand.label} hanging tag`}
           aria-pressed={active}
           onPointerEnter={(event) => { if (event.pointerType !== "touch") activate(); }}
-          onPointerDown={() => onActivate(brand, { gesture: true })}
+          onPointerDown={() => activate({ gesture: true })}
           onPointerLeave={deactivate}
-          onTouchStart={() => activate({ gesture: true })}
           onFocus={() => activate({ gesture: true })}
           onBlur={() => onDeactivate(brand.id)}
         >
@@ -338,8 +338,8 @@ function SiteGate({ children, introPlaying, introRevealed, onIntroDone }) {
 }
 
 function App() {
-  const { unlocked, muted, toggleMute, unlock, play } = useAudio();
-  const getRouteSection = (path) => path === "/labels" ? "labels-page" : path === "/about" ? "about-page" : path === "/quality" ? "quality-page" : path === "/certifications" ? "certifications-page" : path === "/brands" ? "brands-page" : path === "/contact" ? "contact-page" : "home";
+  const { unlocked, muted, toggleMute, unlock, play, playFromGesture } = useAudio();
+  const getRouteSection = (path) => path === "/labels" ? "labels-page" : path === "/about" ? "about-page" : path === "/quality" ? "quality-page" : path === "/certifications" ? "certifications-page" : path === "/brands" ? "brands-page" : path === "/contact" ? "contact-page" : path === "/machinery" ? "machinery-page" : "home";
   const initialPathRef = useRef(window.location.pathname);
   const [activeSection, setActiveSection] = useState(() => getRouteSection(window.location.pathname));
   const [currentPath, setCurrentPath] = useState(window.location.pathname);
@@ -379,14 +379,15 @@ function App() {
     if (activeBrandTimerRef.current) window.clearTimeout(activeBrandTimerRef.current);
   }, []);
 
-  const playTagChime = useCallback((brand) => {
+  const playTagChime = useCallback((brand, fromGesture = false) => {
     if (muted) return false;
     const now = performance.now();
     const lastPlayedAt = lastBrandChimeAtRef.current.get(brand.id);
     if (lastPlayedAt !== undefined && now - lastPlayedAt < 150) return false;
-    lastBrandChimeAtRef.current.set(brand.id, now);
-    return play("brand-chime", { frequency: brand.chime });
-  }, [muted, play]);
+    const started = (fromGesture ? playFromGesture : play)("brand-chime", { frequency: brand.chime });
+    if (started) lastBrandChimeAtRef.current.set(brand.id, now);
+    return started;
+  }, [muted, play, playFromGesture]);
 
   const activateBrandTag = useCallback((brand, { gesture = false } = {}) => {
     setActiveBrandTagId(brand.id);
@@ -394,13 +395,9 @@ function App() {
     activeBrandTimerRef.current = window.setTimeout(() => {
       setActiveBrandTagId((activeId) => activeId === brand.id ? null : activeId);
     }, 1200);
-    if (unlocked) playTagChime(brand);
-    else if (gesture && !muted) {
-      void unlock().then((didUnlock) => {
-        if (didUnlock) playTagChime(brand);
-      });
-    }
-  }, [muted, playTagChime, unlock, unlocked]);
+    if (gesture && !muted) playTagChime(brand, true);
+    else if (unlocked) playTagChime(brand);
+  }, [muted, playTagChime, unlocked]);
 
   const deactivateBrandTag = useCallback((id) => {
     setActiveBrandTagId((activeId) => activeId === id ? null : activeId);
@@ -748,7 +745,7 @@ function App() {
     };
   }, [currentPath, introPlaying, prefersReducedMotion]);
 
-  const isNavigationActive = (item) => activeSection === (item.href === "/labels" ? "labels-page" : item.href === "/about" ? "about-page" : item.href === "/quality" ? "quality-page" : item.href === "/certifications" ? "certifications-page" : item.href === "/brands" ? "brands-page" : item.href === "/contact" ? "contact-page" : item.href.slice(1));
+  const isNavigationActive = (item) => activeSection === (item.href === "/labels" ? "labels-page" : item.href === "/about" ? "about-page" : item.href === "/quality" ? "quality-page" : item.href === "/certifications" ? "certifications-page" : item.href === "/brands" ? "brands-page" : item.href === "/contact" ? "contact-page" : item.href === "/machinery" ? "machinery-page" : item.href.slice(1));
 
   if (currentPath === "/about") {
     return (
@@ -800,6 +797,18 @@ function App() {
         <div className="hs-site contact-page-shell">
           <SiteNavigation navigation={navigation} onNavigate={handleNavigationClick} isNavigationActive={isNavigationActive} />
           <ContactPage />
+          <SiteFooter onNavigate={handleNavigationClick} />
+        </div>
+      </SiteGate>
+    );
+  }
+
+  if (currentPath === "/machinery") {
+    return (
+      <SiteGate introPlaying={introPlaying} introRevealed={introRevealed} onIntroDone={finishIntro}>
+        <div className="hs-site machinery-page-shell">
+          <SiteNavigation navigation={navigation} onNavigate={handleNavigationClick} isNavigationActive={isNavigationActive} />
+          <MachineryPage />
           <SiteFooter onNavigate={handleNavigationClick} />
         </div>
       </SiteGate>

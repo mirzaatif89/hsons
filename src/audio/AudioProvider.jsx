@@ -78,10 +78,9 @@ export function AudioProvider({ children }) {
     activeNodesRef.current.clear();
   }, []);
 
-  const play = useCallback((name, { frequency = 660 } = {}) => {
-    const context = audioRef.current;
+  const scheduleSound = useCallback((context, name, frequency) => {
     const preset = SOUND_PRESETS[name];
-    if (mutedRef.current || !unlockedRef.current || !context || context.state !== "running" || !preset) return false;
+    if (!context || !preset) return false;
 
     try {
       const now = context.currentTime;
@@ -109,6 +108,30 @@ export function AudioProvider({ children }) {
       return false;
     }
   }, []);
+
+  const play = useCallback((name, { frequency = 660 } = {}) => {
+    const context = audioRef.current;
+    if (mutedRef.current || !unlockedRef.current || !context || context.state !== "running") return false;
+    return scheduleSound(context, name, frequency);
+  }, [scheduleSound]);
+
+  // Schedule the chime synchronously within the tap/click activation. This
+  // matters on mobile Safari, which can reject audio started after an awaited
+  // resume promise even when that promise was initiated by the same tap.
+  const playFromGesture = useCallback((name, { frequency = 660 } = {}) => {
+    if (mutedRef.current) return false;
+    const context = getAudioContext();
+    if (!context) return false;
+    if (context.state !== "running") {
+      try {
+        const resumeResult = context.resume();
+        resumeResult?.then(syncUnlockedState).catch(syncUnlockedState);
+      } catch {
+        syncUnlockedState();
+      }
+    }
+    return scheduleSound(context, name, frequency);
+  }, [getAudioContext, scheduleSound, syncUnlockedState]);
 
   const toggleMute = useCallback(() => {
     const nextMuted = !mutedRef.current;
@@ -147,7 +170,7 @@ export function AudioProvider({ children }) {
 
   useEffect(() => () => stopSounds(), [stopSounds]);
 
-  const value = useMemo(() => ({ unlocked, muted, toggleMute, unlock, play }), [unlocked, muted, toggleMute, unlock, play]);
+  const value = useMemo(() => ({ unlocked, muted, toggleMute, unlock, play, playFromGesture }), [unlocked, muted, toggleMute, unlock, play, playFromGesture]);
   return <AudioContextValue.Provider value={value}>{children}</AudioContextValue.Provider>;
 }
 

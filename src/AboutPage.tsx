@@ -484,7 +484,7 @@ function Nav() {
     ["Quality", "/quality"],
     ["Certifications", "/certifications"],
     ["Brands", "/brands"],
-    ["Machinery", "/#machinery"],
+    ["Machinery", "/machinery"],
     ["Contact", "/contact"],
   ];
 
