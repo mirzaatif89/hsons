@@ -2769,13 +2769,16 @@ a {
 
 .machinery-page-gallery {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1.25rem;
-  max-width: 1280px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  max-width: 900px;
   margin: 0 auto;
 }
 
 .machinery-page-card {
+  display: grid;
+  grid-template-columns: minmax(180px, 260px) minmax(0, 1fr);
+  align-items: stretch;
   overflow: hidden;
   border: 1px solid #e3d9b8;
   border-radius: 22px;
@@ -2840,8 +2843,10 @@ a {
 }
 
 .machinery-page-card h2 {
+  display: flex;
+  align-items: center;
   margin: 0;
-  padding: 1rem 1.25rem 1.25rem;
+  padding: 1.25rem 2rem;
   font-family: "Barlow Condensed", sans-serif;
   font-size: 1.55rem;
   font-weight: 700;
@@ -2866,17 +2871,18 @@ a {
 .machinery-page-note a span { margin-left: 0.35rem; }
 
 @media (max-width: 850px) {
-  .machinery-page-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .machinery-page-gallery { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 560px) {
   .machinery-page { padding: 1.4rem 1rem 3rem; }
   .machinery-page-hero { margin-bottom: 1.5rem; padding: 2rem 1.35rem; border-radius: 22px; }
-  .machinery-page-gallery { grid-template-columns: minmax(0, 1fr); gap: 0.9rem; }
-  .machinery-page-image { min-height: 210px; }
+  .machinery-page-gallery { grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+  .machinery-page-card { grid-template-columns: minmax(115px, 38%) minmax(0, 1fr); }
+  .machinery-page-image { min-height: 160px; padding: 0.5rem; }
   .machinery-page-image img,
-  .machinery-page-image video { height: 190px; }
-  .machinery-page-card h2 { padding: 0.8rem 1rem 1rem; }
+  .machinery-page-image video { height: 150px; }
+  .machinery-page-card h2 { padding: 0.8rem; font-size: 1.25rem; }
   .machinery-page-note { margin-top: 1.25rem; }
 }
 
