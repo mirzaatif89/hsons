@@ -21,6 +21,7 @@ export function AudioProvider({ children }) {
   const mutedRef = useRef(muted);
   const resumePromiseRef = useRef(null);
   const activeNodesRef = useRef(new Set());
+  const machineSoundNodesRef = useRef([]);
   mutedRef.current = muted;
 
   const syncUnlockedState = useCallback(() => {
@@ -76,7 +77,84 @@ export function AudioProvider({ children }) {
       try { oscillator.stop(); } catch { /* It may already have stopped. */ }
     });
     activeNodesRef.current.clear();
+    machineSoundNodesRef.current.forEach((node) => {
+      try { node.stop?.(); } catch { /* It may already have stopped. */ }
+      try { node.disconnect(); } catch { /* It may already be disconnected. */ }
+    });
+    machineSoundNodesRef.current = [];
   }, []);
+
+  const stopMachineSound = useCallback(() => {
+    machineSoundNodesRef.current.forEach((node) => {
+      try { node.stop?.(); } catch { /* It may already have stopped. */ }
+      try { node.disconnect(); } catch { /* It may already be disconnected. */ }
+    });
+    machineSoundNodesRef.current = [];
+  }, []);
+
+  const startMachineSound = useCallback(({ frequency = 54, texture = 720 } = {}) => {
+    if (mutedRef.current) return false;
+    const context = getAudioContext();
+    if (!context) return false;
+
+    stopMachineSound();
+    try {
+      // Start the shared context directly in the button's click gesture so
+      // mobile Safari can unlock audio without a second tap.
+      if (context.state !== "running") {
+        const resumeResult = context.resume();
+        resumeResult?.then(syncUnlockedState).catch(syncUnlockedState);
+      }
+
+      const now = context.currentTime;
+      const master = context.createGain();
+      master.gain.setValueAtTime(0.0001, now);
+      master.gain.exponentialRampToValueAtTime(0.12, now + 0.08);
+      master.connect(context.destination);
+
+      const motor = context.createOscillator();
+      const motorGain = context.createGain();
+      motor.type = "sawtooth";
+      motor.frequency.setValueAtTime(frequency, now);
+      motorGain.gain.value = 0.18;
+      motor.connect(motorGain);
+      motorGain.connect(master);
+
+      const overtone = context.createOscillator();
+      const overtoneGain = context.createGain();
+      overtone.type = "triangle";
+      overtone.frequency.setValueAtTime(frequency * 2.04, now);
+      overtoneGain.gain.value = 0.045;
+      overtone.connect(overtoneGain);
+      overtoneGain.connect(master);
+
+      const noiseBuffer = context.createBuffer(1, context.sampleRate * 2, context.sampleRate);
+      const noiseData = noiseBuffer.getChannelData(0);
+      for (let i = 0; i < noiseData.length; i += 1) noiseData[i] = (Math.random() * 2 - 1) * 0.35;
+      const noise = context.createBufferSource();
+      const filter = context.createBiquadFilter();
+      const noiseGain = context.createGain();
+      noise.buffer = noiseBuffer;
+      noise.loop = true;
+      filter.type = "bandpass";
+      filter.frequency.setValueAtTime(texture, now);
+      filter.Q.value = 0.7;
+      noiseGain.gain.value = 0.22;
+      noise.connect(filter);
+      filter.connect(noiseGain);
+      noiseGain.connect(master);
+
+      machineSoundNodesRef.current = [master, motor, motorGain, overtone, overtoneGain, noise, filter, noiseGain];
+      motor.start(now);
+      overtone.start(now);
+      noise.start(now);
+      syncUnlockedState();
+      return true;
+    } catch {
+      stopMachineSound();
+      return false;
+    }
+  }, [getAudioContext, stopMachineSound, syncUnlockedState]);
 
   const scheduleSound = useCallback((context, name, frequency) => {
     const preset = SOUND_PRESETS[name];
@@ -170,7 +248,7 @@ export function AudioProvider({ children }) {
 
   useEffect(() => () => stopSounds(), [stopSounds]);
 
-  const value = useMemo(() => ({ unlocked, muted, toggleMute, unlock, play, playFromGesture }), [unlocked, muted, toggleMute, unlock, play, playFromGesture]);
+  const value = useMemo(() => ({ unlocked, muted, toggleMute, unlock, play, playFromGesture, startMachineSound, stopMachineSound }), [unlocked, muted, toggleMute, unlock, play, playFromGesture, startMachineSound, stopMachineSound]);
   return <AudioContextValue.Provider value={value}>{children}</AudioContextValue.Provider>;
 }
 
