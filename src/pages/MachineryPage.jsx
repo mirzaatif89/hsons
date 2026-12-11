@@ -1,10 +1,10 @@
 import React, { useEffect, useRef } from "react";
 
 const machines = [
-  { name: "Müller jacquard loom", image: "/images/loom.webp", alt: "Müller jacquard loom used to weave labels" },
-  { name: "Warping machine", image: "/images/warping-machine.webp", alt: "Warping machine preparing yarn for label production" },
-  { name: "Cut & fold machine", image: "/images/cut-fold-machine.webp", alt: "Machine cutting and folding woven labels" },
-  { name: "Laser cutter", image: "/images/laser-cutter.webp", alt: "Laser cutter for clean label edges" },
+  { name: "Müller jacquard loom", image: "/images/loom.webp", video: "/videos/machine-loom.webm", alt: "Müller jacquard loom weaving labels" },
+  { name: "Warping machine", image: "/images/warping-machine.webp", video: "/videos/machine-warping.webm", alt: "Warping machine preparing yarn for label production" },
+  { name: "Cut & fold machine", image: "/images/cut-fold-machine.webp", video: "/videos/machine-cut-fold.webm", alt: "Machine cutting and folding woven labels" },
+  { name: "Laser cutter", image: "/images/laser-cutter.webp", video: "/videos/machine-laser-cutter.webm", alt: "Laser cutter making clean label edges" },
   { name: "Roll form machine", image: "/images/roll-form-machine.webp", alt: "Roll form machine used in label finishing" },
 ];
 
@@ -44,7 +44,23 @@ export default function MachineryPage() {
         {machines.map((machine, index) => (
           <article className="machinery-page-card machinery-reveal" key={machine.name} style={{ "--machine-index": index }}>
             <div className="machinery-page-image">
-              <img src={machine.image} alt={machine.alt} loading={index > 1 ? "lazy" : "eager"} />
+              {machine.video ? (
+                <video
+                  aria-label={machine.alt}
+                  autoPlay
+                  muted
+                  loop
+                  playsInline
+                  controls
+                  preload="metadata"
+                  poster={machine.image}
+                >
+                  <source src={machine.video} type="video/webm" />
+                  Your browser does not support embedded video.
+                </video>
+              ) : (
+                <img src={machine.image} alt={machine.alt} loading={index > 1 ? "lazy" : "eager"} />
+              )}
               <span>{String(index + 1).padStart(2, "0")}</span>
             </div>
             <h2>{machine.name}</h2>

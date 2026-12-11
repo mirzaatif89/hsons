@@ -2821,6 +2821,14 @@ a {
   filter: drop-shadow(0 10px 12px rgb(0 0 0 / 14%));
 }
 
+.machinery-page-image video {
+  width: 100%;
+  height: 220px;
+  object-fit: contain;
+  border-radius: 12px;
+  background: #eef4e9;
+}
+
 .machinery-page-image span {
   position: absolute;
   top: 1rem;
@@ -2866,7 +2874,8 @@ a {
   .machinery-page-hero { margin-bottom: 1.5rem; padding: 2rem 1.35rem; border-radius: 22px; }
   .machinery-page-gallery { grid-template-columns: minmax(0, 1fr); gap: 0.9rem; }
   .machinery-page-image { min-height: 210px; }
-  .machinery-page-image img { height: 190px; }
+  .machinery-page-image img,
+  .machinery-page-image video { height: 190px; }
   .machinery-page-card h2 { padding: 0.8rem 1rem 1rem; }
   .machinery-page-note { margin-top: 1.25rem; }
 }
