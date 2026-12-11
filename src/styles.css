@@ -2775,8 +2775,8 @@ a {
 .machinery-page-gallery {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 1rem;
-  max-width: 900px;
+  gap: 2.5rem;
+  max-width: 760px;
   margin: 0 auto;
 }
 
@@ -2815,8 +2815,9 @@ a {
 .machinery-page-image {
   position: relative;
   display: grid;
-  width: min(100%, 900px);
-  aspect-ratio: 4 / 3;
+  width: fit-content;
+  max-width: 100%;
+  height: auto;
   place-items: center;
   overflow: hidden;
   padding: 6px;
@@ -2827,18 +2828,21 @@ a {
 }
 
 .machinery-page-image img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: clamp(280px, 38vw, 440px);
+  object-fit: contain;
   border-radius: 17px;
   filter: drop-shadow(0 10px 12px rgb(0 0 0 / 14%));
 }
 
 .machinery-page-image video {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center 42%;
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: clamp(280px, 38vw, 440px);
+  object-fit: contain;
   border-radius: 17px;
   background: transparent;
 }
@@ -2946,9 +2950,9 @@ a {
   .machinery-page { padding: 1.4rem 1rem 3rem; }
   .machinery-page-hero { margin-bottom: 1.5rem; padding: 2rem 1.35rem; border-radius: 22px; }
   .machinery-page-gallery { grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
-  .machinery-page-image { width: 100%; padding: 4px; border-width: 3px; border-radius: 19px; }
+  .machinery-page-image { width: fit-content; max-width: 100%; padding: 4px; border-width: 3px; border-radius: 19px; }
   .machinery-page-image img,
-  .machinery-page-image video { border-radius: 13px; }
+  .machinery-page-image video { height: min(66vh, 390px); border-radius: 13px; }
   .machinery-volume-button { flex-basis: 36px; width: 36px; height: 36px; }
   .machinery-page-card h2 { font-size: 1.35rem; }
   .machinery-page-caption { gap: 0.45rem; margin-top: 0.6rem; padding: 0.3rem 0.65rem; }
