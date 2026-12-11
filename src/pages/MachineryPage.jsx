@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 
 const machines = [
   { name: "Müller jacquard loom", image: "/images/loom.webp", video: "/videos/machine-loom.webm", alt: "Müller jacquard loom weaving labels" },
@@ -10,6 +10,16 @@ const machines = [
 
 export default function MachineryPage() {
   const pageRef = useRef(null);
+  const videoRefs = useRef({});
+  const [activeSoundMachine, setActiveSoundMachine] = useState(null);
+
+  const toggleMachineSound = (machineName) => {
+    const nextActive = activeSoundMachine === machineName ? null : machineName;
+    Object.entries(videoRefs.current).forEach(([name, video]) => {
+      if (video) video.muted = name !== nextActive;
+    });
+    setActiveSoundMachine(nextActive);
+  };
 
   useEffect(() => {
     const elements = [...(pageRef.current?.querySelectorAll(".machinery-reveal") ?? [])];
@@ -45,19 +55,34 @@ export default function MachineryPage() {
           <article className="machinery-page-card machinery-reveal" key={machine.name} style={{ "--machine-index": index }}>
             <div className="machinery-page-image">
               {machine.video ? (
-                <video
-                  aria-label={machine.alt}
-                  autoPlay
-                  muted
-                  loop
-                  playsInline
-                  controls
-                  preload="metadata"
-                  poster={machine.image}
-                >
-                  <source src={machine.video} type="video/webm" />
-                  Your browser does not support embedded video.
-                </video>
+                <>
+                  <video
+                    ref={(element) => { videoRefs.current[machine.name] = element; }}
+                    aria-label={machine.alt}
+                    autoPlay
+                    muted
+                    loop
+                    playsInline
+                    preload="metadata"
+                    poster={machine.image}
+                  >
+                    <source src={machine.video} type="video/webm" />
+                    Your browser does not support embedded video.
+                  </video>
+                  <button
+                    className={`machinery-volume-button${activeSoundMachine === machine.name ? " is-on" : ""}`}
+                    type="button"
+                    aria-label={activeSoundMachine === machine.name ? `Mute ${machine.name} video` : `Turn on sound for ${machine.name} video`}
+                    aria-pressed={activeSoundMachine === machine.name}
+                    onClick={() => toggleMachineSound(machine.name)}
+                    title={activeSoundMachine === machine.name ? "Mute video" : "Turn video sound on"}
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M11 5 6 9H3v6h3l5 4V5Z" />
+                      {activeSoundMachine === machine.name ? <><path d="M15 9a4 4 0 0 1 0 6"/><path d="M18 6a8 8 0 0 1 0 12"/></> : <path d="m16 9 5 6m0-6-5 6"/>}
+                    </svg>
+                  </button>
+                </>
               ) : (
                 <img src={machine.image} alt={machine.alt} loading={index > 1 ? "lazy" : "eager"} />
               )}
