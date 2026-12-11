@@ -69,26 +69,30 @@ export default function MachineryPage() {
                     <source src={machine.video} type="video/webm" />
                     Your browser does not support embedded video.
                   </video>
-                  <button
-                    className={`machinery-volume-button${activeSoundMachine === machine.name ? " is-on" : ""}`}
-                    type="button"
-                    aria-label={activeSoundMachine === machine.name ? `Mute ${machine.name} video` : `Turn on sound for ${machine.name} video`}
-                    aria-pressed={activeSoundMachine === machine.name}
-                    onClick={() => toggleMachineSound(machine.name)}
-                    title={activeSoundMachine === machine.name ? "Mute video" : "Turn video sound on"}
-                  >
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                      <path d="M11 5 6 9H3v6h3l5 4V5Z" />
-                      {activeSoundMachine === machine.name ? <><path d="M15 9a4 4 0 0 1 0 6"/><path d="M18 6a8 8 0 0 1 0 12"/></> : <path d="m16 9 5 6m0-6-5 6"/>}
-                    </svg>
-                  </button>
                 </>
               ) : (
                 <img src={machine.image} alt={machine.alt} loading={index > 1 ? "lazy" : "eager"} />
               )}
               <span>{String(index + 1).padStart(2, "0")}</span>
             </div>
-            <h2>{machine.name}</h2>
+            <div className="machinery-page-caption">
+              <h2>{machine.name}</h2>
+              {machine.video && (
+                <button
+                  className={activeSoundMachine === machine.name ? "machinery-volume-button is-on" : "machinery-volume-button"}
+                  type="button"
+                  aria-label={activeSoundMachine === machine.name ? "Mute " + machine.name + " video" : "Turn on sound for " + machine.name + " video"}
+                  aria-pressed={activeSoundMachine === machine.name}
+                  onClick={() => toggleMachineSound(machine.name)}
+                  title={activeSoundMachine === machine.name ? "Mute video" : "Turn video sound on"}
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M11 5 6 9H3v6h3l5 4V5Z" />
+                    {activeSoundMachine === machine.name ? <><path d="M15 9a4 4 0 0 1 0 6"/><path d="M18 6a8 8 0 0 1 0 12"/></> : <path d="m16 9 5 6m0-6-5 6"/>}
+                  </svg>
+                </button>
+              )}
+            </div>
           </article>
         ))}
       </section>

@@ -2838,20 +2838,16 @@ a {
 }
 
 .machinery-volume-button {
-  position: absolute;
-  z-index: 2;
-  right: 1.25rem;
-  bottom: 1.25rem;
   display: grid;
-  width: 48px;
-  height: 48px;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
   place-items: center;
-  border: 1px solid rgb(255 253 245 / 65%);
+  border: 1px solid rgb(255 253 245 / 55%);
   border-radius: 50%;
   background: rgb(4 48 26 / 86%);
   color: #fffdf5;
   cursor: pointer;
-  box-shadow: 0 5px 18px rgb(0 0 0 / 22%);
   transition: background-color 160ms ease, transform 160ms ease;
 }
 
@@ -2888,11 +2884,19 @@ a {
 
 .machinery-page-card h2 {
   margin: 0;
-  padding: 1rem 0 0;
+  padding: 0;
   font-family: "Barlow Condensed", sans-serif;
   font-size: 1.55rem;
   font-weight: 700;
-  text-align: center;
+  text-align: left;
+}
+
+.machinery-page-caption {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  padding-top: 1rem;
 }
 
 .machinery-page-note {
@@ -2924,8 +2928,9 @@ a {
   .machinery-page-image { min-height: min(112vw, 460px); padding: 0.65rem; }
   .machinery-page-image img,
   .machinery-page-image video { height: min(105vw, 430px); }
-  .machinery-volume-button { right: 0.85rem; bottom: 0.85rem; width: 44px; height: 44px; }
-  .machinery-page-card h2 { padding: 0.7rem 0 0; font-size: 1.35rem; }
+  .machinery-volume-button { flex-basis: 36px; width: 36px; height: 36px; }
+  .machinery-page-card h2 { font-size: 1.35rem; }
+  .machinery-page-caption { gap: 0.5rem; padding-top: 0.7rem; }
   .machinery-page-note { margin-top: 1.25rem; }
 }
 
