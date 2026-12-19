@@ -32,6 +32,7 @@ export default function ContactPage() {
   const [file, setFile] = useState(null);
   const [errors, setErrors] = useState({});
   const [status, setStatus] = useState("idle");
+  const [statusMessage, setStatusMessage] = useState("");
   const [honeypot, setHoneypot] = useState("");
   const [formValues, setFormValues] = useState({
     name: "",
@@ -41,32 +42,42 @@ export default function ContactPage() {
     labelType: labelTypes[0],
     message: "",
   });
-  const endpoint = import.meta.env.VITE_ENQUIRY_ENDPOINT?.trim();
-
   const setField = (event) => {
     const { name, value } = event.currentTarget;
     setFormValues((current) => ({ ...current, [name]: value }));
     setErrors((current) => ({ ...current, [name]: "" }));
-    if (status === "error") setStatus("idle");
+    if (status === "error") {
+      setStatus("idle");
+      setStatusMessage("");
+    }
   };
 
   const chooseFile = (selected) => {
     const nextFile = selected?.[0];
-    if (!nextFile) return;
-    const validType = nextFile.type.startsWith("image/") || nextFile.type === "application/pdf" || /\.pdf$/i.test(nextFile.name);
+    if (!nextFile) return false;
+    const extension = nextFile.name.split(".").pop()?.toLowerCase();
+    const validType = (["jpg", "jpeg"].includes(extension) && nextFile.type === "image/jpeg")
+      || (extension === "png" && nextFile.type === "image/png")
+      || (extension === "pdf" && nextFile.type === "application/pdf");
     if (!validType) {
-      setErrors((current) => ({ ...current, artwork: "Choose an image or PDF file." }));
+      setErrors((current) => ({ ...current, artwork: "Choose a JPG, PNG or PDF file." }));
       setFile(null);
-      return;
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      return false;
     }
-    if (nextFile.size > 5 * 1024 * 1024) {
-      setErrors((current) => ({ ...current, artwork: "The artwork file must be 5 MB or smaller." }));
+    if (nextFile.size > 10 * 1024 * 1024) {
+      setErrors((current) => ({ ...current, artwork: "The artwork file must be 10 MB or smaller." }));
       setFile(null);
-      return;
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      return false;
     }
     setErrors((current) => ({ ...current, artwork: "" }));
     setFile(nextFile);
-    if (status === "error") setStatus("idle");
+    if (status === "error") {
+      setStatus("idle");
+      setStatusMessage("");
+    }
+    return true;
   };
 
   const validate = () => {
@@ -75,8 +86,7 @@ export default function ContactPage() {
     if (!formValues.name.trim()) nextErrors.name = "Enter your name.";
     if (!formValues.email.trim()) nextErrors.email = "Enter your email address.";
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formValues.email.trim())) nextErrors.email = "Enter a valid email address.";
-    if (!formValues.phone.trim()) nextErrors.phone = "Enter your phone number.";
-    else if (!/^[+\d\s-]+$/.test(formValues.phone.trim()) || formValues.phone.replace(/\D/g, "").length < 7) nextErrors.phone = "Enter a valid phone number with at least 7 digits.";
+    if (formValues.phone.trim() && (!/^[+\d\s()-]+$/.test(formValues.phone.trim()) || formValues.phone.replace(/\D/g, "").length < 7)) nextErrors.phone = "Enter a valid phone number with at least 7 digits.";
     setErrors(nextErrors);
     const firstInvalid = Object.keys(nextErrors)[0];
     if (firstInvalid) inputRefs.current[firstInvalid]?.focus();
@@ -85,45 +95,45 @@ export default function ContactPage() {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-    if (honeypot) {
-      setStatus("success");
-      return;
-    }
     if (!validate()) return;
-    if (!endpoint) {
-      setStatus("error");
-      return;
-    }
 
     setStatus("sending");
-    const payload = new FormData();
+    setStatusMessage("");
+    const payload = new FormData(formRef.current);
     payload.set("name", formValues.name.trim());
     payload.set("company", formValues.company.trim());
     payload.set("email", formValues.email.trim());
-    payload.set("_replyto", formValues.email.trim());
-    payload.set("_subject", `Website enquiry: ${formValues.name.trim()}`);
-    payload.set("_cc", "hsonslabel@gmail.com");
     payload.set("phone", formValues.phone.trim());
-    payload.set("label_type", formValues.labelType);
-    payload.set("quantity", `${formatQuantity(quantity)} pieces`);
+    payload.set("labelType", formValues.labelType);
+    payload.set("quantity", String(quantity));
     payload.set("message", formValues.message.trim());
+    payload.set("website", honeypot);
     if (file) payload.set("artwork", file, file.name);
 
     try {
-      const response = await fetch(endpoint, {
+      const response = await fetch("/api/enquiry", {
         method: "POST",
         headers: { Accept: "application/json" },
         body: payload,
       });
-      if (!response.ok) throw new Error(`Enquiry endpoint returned ${response.status}`);
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.message || "We could not send your enquiry right now. Please try again.");
+      setFormValues({ name: "", company: "", email: "", phone: "", labelType: labelTypes[0], message: "" });
+      setQuantity(500);
+      setFile(null);
+      setHoneypot("");
+      setErrors({});
+      formRef.current?.reset();
+      if (fileInputRef.current) fileInputRef.current.value = "";
       setStatus("success");
-    } catch {
+    } catch (error) {
       setStatus("error");
+      setStatusMessage(error instanceof Error ? error.message : "We could not send your enquiry right now. Please try again.");
     }
   };
 
   const retry = () => formRef.current?.requestSubmit();
-  const progress = ((quantity - 100) / (100000 - 100)) * 100;
+  const progress = ((quantity - 500) / (100000 - 500)) * 100;
 
   return (
     <main className="contact-page">
@@ -173,7 +183,7 @@ export default function ContactPage() {
                   {errors.email && <p className="contact-field-error" id="contact-email-error" role="alert">{errors.email}</p>}
                 </div>
                 <div className="contact-field">
-                  <label htmlFor="contact-phone">PHONE <span>*</span></label>
+                  <label htmlFor="contact-phone">PHONE</label>
                   <input id="contact-phone" ref={(node) => { inputRefs.current.phone = node; }} name="phone" type="tel" autoComplete="tel" placeholder="+92 300 0000000" value={formValues.phone} onChange={setField} aria-invalid={Boolean(errors.phone)} aria-describedby={errors.phone ? "contact-phone-error" : undefined}/>
                   {errors.phone && <p className="contact-field-error" id="contact-phone-error" role="alert">{errors.phone}</p>}
                 </div>
@@ -190,6 +200,7 @@ export default function ContactPage() {
                   id="contact-quantity-range"
                   className="contact-range"
                   type="range"
+                  name="quantity"
                   min="500"
                   max="100000"
                   step="100"
@@ -207,15 +218,15 @@ export default function ContactPage() {
               </div>
 
               <div className="contact-field contact-field--artwork">
-                <label htmlFor="contact-artwork">ARTWORK <span>(optional, image or PDF)</span></label>
-                <input ref={fileInputRef} id="contact-artwork" className="contact-file-input" type="file" accept="image/*,.pdf,application/pdf" aria-invalid={Boolean(errors.artwork)} aria-describedby={errors.artwork ? "contact-artwork-error" : undefined} onChange={(event) => { chooseFile(event.currentTarget.files); if (!event.currentTarget.files?.[0] || event.currentTarget.files[0].size > 5 * 1024 * 1024 || !(event.currentTarget.files[0].type.startsWith("image/") || event.currentTarget.files[0].type === "application/pdf" || /\.pdf$/i.test(event.currentTarget.files[0].name))) event.currentTarget.value = ""; }}/>
+                <label htmlFor="contact-artwork">ARTWORK <span>(optional, JPG, PNG or PDF)</span></label>
+                <input ref={fileInputRef} id="contact-artwork" className="contact-file-input" type="file" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" aria-invalid={Boolean(errors.artwork)} aria-describedby={errors.artwork ? "contact-artwork-error" : undefined} onChange={(event) => { if (!chooseFile(event.currentTarget.files)) event.currentTarget.value = ""; }}/>
                 <div
                   className={`contact-dropzone${file ? " has-file" : ""}`}
                   onDragOver={(event) => event.preventDefault()}
                   onDrop={(event) => { event.preventDefault(); chooseFile(event.dataTransfer.files); }}
                 >
                   <span className="contact-upload-icon"><ContactIcon name="Upload"/></span>
-                  {file ? <span className="contact-file-copy"><strong>{file.name}</strong><small>{(file.size / (1024 * 1024)).toFixed(2)} MB</small></span> : <span className="contact-file-copy"><strong>Drop your artwork here, or <button className="contact-browse" type="button" onClick={() => fileInputRef.current?.click()}>browse</button></strong><small>PNG, JPG or PDF · Max 5 MB</small></span>}
+                  {file ? <span className="contact-file-copy"><strong>{file.name}</strong><small>{(file.size / (1024 * 1024)).toFixed(2)} MB</small></span> : <span className="contact-file-copy"><strong>Drop your artwork here, or <button className="contact-browse" type="button" onClick={() => fileInputRef.current?.click()}>browse</button></strong><small>JPG, PNG or PDF - Max 10 MB</small></span>}
                   {file && <button className="contact-remove-file" type="button" aria-label="Remove artwork" onClick={() => { setFile(null); if (fileInputRef.current) fileInputRef.current.value = ""; }}>Remove</button>}
                 </div>
                 {errors.artwork && <p className="contact-field-error" id="contact-artwork-error" role="alert">{errors.artwork}</p>}
@@ -223,7 +234,7 @@ export default function ContactPage() {
 
               <div className="contact-honeypot" aria-hidden="true"><label htmlFor="contact-website">Website</label><input id="contact-website" name="website" tabIndex={-1} autoComplete="off" value={honeypot} onChange={(event) => setHoneypot(event.currentTarget.value)}/></div>
 
-              {status === "error" && <div className="contact-error-banner" role="alert"><p>{endpoint ? "We could not send your enquiry. Please try again, or call Usman Hameed on +92-300-7226681." : "Enquiry email is not configured yet. Please try again later, or call Usman Hameed on +92-300-7226681."}</p><button type="button" onClick={retry}>Retry</button></div>}
+              {status === "error" && <div className="contact-error-banner" role="alert"><p>{statusMessage || "We could not send your enquiry. Please try again, or call Usman Hameed on +92-300-7226681."}</p><button type="button" onClick={retry}>Retry</button></div>}
 
               <div className="contact-form-footer">
                 <p>We use your details only to reply to your enquiry.</p>
