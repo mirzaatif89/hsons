@@ -88,7 +88,7 @@ export default function MachineryPage() {
           </div>
           <a className="machinery-page-sidecopy-link" href="/contact#enquiry">Plan your next label <span aria-hidden="true">&rarr;</span></a>
         </aside>
-        <section className="machinery-page-gallery" aria-label="H&Sons factory machinery">
+        <section className="machinery-page-gallery" aria-label="Hsons factory machinery">
           {machines.map((machine, index) => (
             <article className="machinery-page-card machinery-reveal" key={machine.name} style={{ "--machine-index": index }}>
               <div className="machinery-page-image">

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 
 export const certificateRecords = [
   {
@@ -51,6 +51,27 @@ function ValidChip() {
 export default function CertificationsPage() {
   const standard = certificateRecords[0];
   const iso = certificateRecords[1];
+  const [previewCertificate, setPreviewCertificate] = useState(null);
+  const [previewZoom, setPreviewZoom] = useState(1);
+
+  useEffect(() => {
+    if (!previewCertificate) return undefined;
+    const previousOverflow = document.body.style.overflow;
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") setPreviewCertificate(null);
+    };
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [previewCertificate]);
+
+  const openCertificatePreview = (certificate) => {
+    setPreviewZoom(2.5);
+    setPreviewCertificate(certificate);
+  };
 
   return (
     <main className="certifications-page">
@@ -79,7 +100,7 @@ export default function CertificationsPage() {
       </div>
 
       <section className="cert-standard-detail cert-content-width" aria-labelledby="cert-standard-title">
-        <div className="cert-image-stage cert-image-stage--standard cert-reveal"><img src={standard.imagePath} alt="OEKO-TEX Standard 100 certificate for Hsons Label and Printing Industries" loading="lazy"/><span aria-hidden="true"/></div>
+        <div className="cert-image-stage cert-image-stage--standard cert-reveal"><button className="cert-image-zoom-trigger" type="button" onClick={() => openCertificatePreview(standard)} aria-label="Open OEKO-TEX certificate for a closer view"><img src={standard.imagePath} alt="OEKO-TEX Standard 100 certificate for Hsons Label and Printing Industries" loading="lazy"/></button><span aria-hidden="true"/></div>
         <div className="cert-detail-copy cert-reveal">
           <div className="cert-detail-meta"><img src={standard.logoPath} alt="OEKO-TEX logo"/><ValidChip/></div>
           <h2 id="cert-standard-title">{standard.title}</h2>
@@ -91,7 +112,7 @@ export default function CertificationsPage() {
             ["Product class", standard.productClass],
             ["Scope", standard.scope],
           ]}/>
-          <a className="cert-view-button" href={standard.imagePath} target="_blank" rel="noopener noreferrer">View full certificate <CertIcon name="ArrowUpRight"/></a>
+          <button className="cert-view-button" type="button" onClick={() => openCertificatePreview(standard)}>View full certificate <CertIcon name="ArrowUpRight"/></button>
         </div>
       </section>
 
@@ -107,16 +128,16 @@ export default function CertificationsPage() {
             ["Expires", iso.expires],
             ["Scope", iso.scope],
           ]}/>
-          <a className="cert-view-button cert-view-button--mint" href={iso.imagePath} target="_blank" rel="noopener noreferrer">View full certificate <CertIcon name="ArrowUpRight"/></a>
+          <button className="cert-view-button cert-view-button--mint" type="button" onClick={() => openCertificatePreview(iso)}>View full certificate <CertIcon name="ArrowUpRight"/></button>
         </div>
-        <div className="cert-iso-image cert-reveal"><img src={iso.imagePath} alt="Bureau Veritas ISO 9001:2015 certificate for Hsons Label and Printing Industries" loading="lazy"/></div>
+        <div className="cert-iso-image cert-reveal"><button className="cert-image-zoom-trigger" type="button" onClick={() => openCertificatePreview(iso)} aria-label="Open ISO 9001 certificate for a closer view"><img src={iso.imagePath} alt="Bureau Veritas ISO 9001:2015 certificate for Hsons Label and Printing Industries" loading="lazy"/></button></div>
       </section>
 
       <section className="cert-all-section cert-content-width" aria-labelledby="cert-all-title">
         <div className="cert-section-heading cert-reveal"><span aria-hidden="true"/><h2 id="cert-all-title">ALL OUR CERTIFICATIONS</h2><span aria-hidden="true"/></div>
         <div className="cert-all-grid">
           <article className="cert-all-card cert-reveal"><span className="cert-all-icon"><img src="/images/oeko-tex-logo.png" alt="OEKO-TEX logo" loading="lazy"/></span><h3>OEKO-TEX Standard 100</h3><p>Tested for harmful substances.</p><small>Certificate on file</small></article>
-          <article className="cert-all-card cert-all-card--dark cert-reveal"><span className="cert-all-icon"><CertIcon name="Heart"/></span><h3>OEKO-TEX Product Class 1</h3><p>Safe even for baby and toddler items.</p><small>Part of Standard 100</small></article>
+          <article className="cert-all-card cert-reveal"><span className="cert-all-icon"><CertIcon name="Heart"/></span><h3>OEKO-TEX Product Class 1</h3><p>Safe even for baby and toddler items.</p><small>Part of Standard 100</small></article>
           <article className="cert-all-card cert-reveal"><span className="cert-all-icon cert-all-icon--bureau"><img src="/images/bureau-veritas-logo.png" alt="Bureau Veritas logo" loading="lazy"/></span><h3>ISO 9001:2015</h3><p>Quality management system.</p><small>Certificate on file</small></article>
           <article className="cert-all-card cert-all-card--pending cert-reveal"><span className="cert-all-icon"><CertIcon name="Leaf"/></span><h3>OEKO-TEX Made in Green</h3><p>Sustainable, responsible production.</p><small>Certificate to be added</small></article>
           <article className="cert-all-card cert-all-card--pending cert-reveal"><span className="cert-all-icon"><CertIcon name="Recycle"/></span><h3>Global Recycled Standard</h3><p>Recycled content, independently verified.</p><small>Certificate to be added</small></article>
@@ -130,6 +151,33 @@ export default function CertificationsPage() {
       </section>
 
       <section className="cert-cta cert-content-width cert-reveal"><div><h2>Need our certificates for an audit?</h2><p>Call Usman Hameed on +92-300-7226681 or send an enquiry.</p></div><a href="/contact#enquiry" className="cert-cta-button">Send an enquiry <CertIcon name="ArrowUpRight"/></a></section>
+
+      {previewCertificate && (
+        <div className="cert-preview-overlay" role="presentation" onMouseDown={(event) => {
+          if (event.target === event.currentTarget) setPreviewCertificate(null);
+        }}>
+          <section className="cert-preview-dialog" role="dialog" aria-modal="true" aria-labelledby="cert-preview-title">
+            <header className="cert-preview-header">
+              <div><p>FULL CERTIFICATE</p><h2 id="cert-preview-title">{previewCertificate.title}</h2></div>
+              <button type="button" onClick={() => setPreviewCertificate(null)} aria-label="Close certificate preview">&times;</button>
+            </header>
+            <div className="cert-preview-controls" aria-label="Certificate zoom controls">
+              <button type="button" onClick={() => setPreviewZoom((zoom) => Math.max(1, +(zoom - 0.25).toFixed(2)))} aria-label="Zoom out" disabled={previewZoom <= 1}>−</button>
+              <span>{Math.round(previewZoom * 100)}%</span>
+              <button type="button" onClick={() => setPreviewZoom((zoom) => Math.min(3, +(zoom + 0.25).toFixed(2)))} aria-label="Zoom in" disabled={previewZoom >= 3}>+</button>
+              <button type="button" onClick={() => setPreviewZoom(1)}>Fit</button>
+              <a href={previewCertificate.imagePath} target="_blank" rel="noopener noreferrer">Open original</a>
+            </div>
+            <div className="cert-preview-viewport">
+              <img
+                src={previewCertificate.imagePath}
+                alt={previewCertificate.title + " certificate, zoom " + Math.round(previewZoom * 100) + " percent"}
+                style={{ height: (previewZoom * 100) + "%" }}
+              />
+            </div>
+          </section>
+        </div>
+      )}
     </main>
   );
 }

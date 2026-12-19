@@ -77,8 +77,7 @@ function Hero() {
           transition={{ delay: 1.4, duration: 1 }}
           className="mt-8 max-w-xl text-base text-muted-foreground sm:text-lg"
         >
-          Woven on Swiss looms in Faisalabad — damask, satin, printed labels and badges for
-          leading brands for four decades.
+          Premium garment and home textile accessories.
         </motion.p>
       </motion.div>
       <motion.div
@@ -116,7 +115,7 @@ function Manifesto() {
   const ref = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start 0.85", "end 0.4"] });
   const text =
-    "Since 1985, Hsons Label & Printing Industries is one of the most recognized companies by leading brands in the art of woven labels and woven tapes.";
+    "Since 1985, Hsons Label & Printing Industries has been recognized by leading brands for Premium garment and home textile accessories.";
   const words = text.split(" ");
   return (
     <section className="mx-auto max-w-5xl px-6 py-32 sm:py-44">
@@ -371,11 +370,9 @@ function Craft() {
 
 /* ---------------- Quality + certifications ---------------- */
 const certs = [
-  { t: "OEKO-TEX® Standard 100", d: "Yarn independently tested and certified free of harmful substances." },
-  { t: "OEKO-TEX® Made in Green", d: "Traceable products made in environmentally friendly facilities." },
+  { t: "OEKO-TEX®", d: "Safe enough for baby and toddler clothes." },
   { t: "Global Recycled Standard", d: "Verified recycled content across the supply chain." },
   { t: "ISO 9001 · Bureau Veritas", d: "Certified quality management at every step." },
-  { t: "OEKO-TEX® Product Class 1", d: "Safe enough for baby and toddler clothes." },
 ];
 
 function Quality() {
@@ -478,7 +475,7 @@ function Footer() {
 
 function Nav() {
   const items = [
-    ["Home", "/#home"],
+    ["Home", "/"],
     ["About Us", "/about"],
     ["Our Labels", "/labels"],
     ["Quality", "/quality"],
@@ -490,8 +487,8 @@ function Nav() {
 
   return (
     <header className="site-header about-site-header">
-      <a className="brand-mark" href="/#home" aria-label="H&Sons home">
-        <img src={logo.url} alt="H&Sons Label & Printing Industries" />
+      <a className="brand-mark" href="/" aria-label="Hsons home">
+        <img src={logo.url} alt="Hsons Label & Printing Industries" />
       </a>
 
       <nav className="desktop-nav" aria-label="Main navigation">

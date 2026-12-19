@@ -4,9 +4,17 @@ import { useAudio } from "../audio/AudioProvider.jsx";
 
 export const INTRO_ONCE_PER_SESSION = false;
 
-const CARDS = ["DAMASK", "SATIN", "HD PRINT", "BADGES", "HSONS", "OEKO-TEX\u00ae", "SWISS LOOM", "SINCE 1985", "FAISALABAD"];
-const POS = [[0, -2], [-1, -1], [1, -1], [-2, 0], [0, 0], [2, 0], [-1, 1], [1, 1], [0, 2]];
-const ORDER = [4, 1, 7, 0, 5, 2, 8, 3, 6];
+const CARDS = ["WOVEN LABELS", "WOVEN TAPES/LACES", "SATIN LABEL", "TOFFIN CARE LABEL", "TYVEK LABEL", "CANVAS LABEL", "TWILL LABEL", "HANG TAGS"];
+const SLOTS = [
+  { x: 50, y: 6, rotate: 0, scale: 1, opacity: 1, tone: "gold" },
+  { x: 27, y: 27, rotate: 0, scale: 1, opacity: 1, tone: "secondary" },
+  { x: 73, y: 27, rotate: 0, scale: 1, opacity: 1, tone: "primary" },
+  { x: -5, y: 44, rotate: -4, scale: 0.7, opacity: 0.5, tone: "secondary" },
+  { x: 50, y: 48, rotate: 0, scale: 1, opacity: 1, tone: "primary" },
+  { x: 93, y: 48, rotate: 0, scale: 1, opacity: 1, tone: "secondary" },
+  { x: 73, y: 69, rotate: 0, scale: 1, opacity: 1, tone: "primary" },
+  { x: 50, y: 90, rotate: 0, scale: 1, opacity: 1, tone: "secondary" },
+];
 const T = 30;
 const HOLD = 1100;
 const dur = (text) => text.length * T + HOLD;
@@ -168,19 +176,22 @@ export default function Intro({ onDone }) {
       {step >= 4 && (
         <div className="hsi-card-field">
           {CARDS.map((word, index) => {
-            const [x, y] = POS[index] ?? [0, 0];
-            const orderIndex = ORDER.indexOf(index);
-            const angle = x === 0 && y === 0 ? -90 : (Math.atan2(y, x) * 180) / Math.PI;
+            const slot = SLOTS[index % SLOTS.length];
             const style = {
-              "--hsi-k": orderIndex,
-              "--hsi-bx": `${Math.cos((angle * Math.PI) / 180) * 75}vw`,
-              "--hsi-by": `${Math.sin((angle * Math.PI) / 180) * 75}vh`,
+              "--hsi-k": index,
+              "--hsi-slot-rotate": `${slot.rotate}deg`,
+              "--hsi-slot-scale": slot.scale,
+              "--hsi-slot-opacity": slot.opacity,
+              left: `${slot.x}%`,
+              top: `${slot.y}%`,
+              "--hsi-bx": `${(slot.x - 50) * 1.5}vw`,
+              "--hsi-by": `${(slot.y - 50) * 1.5}vh`,
               "--hsi-br": `${(index % 2 ? 1 : -1) * (90 + index * 25)}deg`,
             };
-            const colorClass = word === "HSONS" ? "hsi-card--gold" : index % 2 ? "hsi-card--secondary" : "hsi-card--primary";
+            const colorClass = `hsi-card--${slot.tone}`;
             return (
-              <div key={word} className="hsi-card-position" style={{ left: `calc(${x} * var(--hsi-u))`, top: `calc(${y} * var(--hsi-u))` }}>
-                <div className={`hsi-card-motion${step >= 5 ? " hsi-tag-fly" : " hsi-tag-pop"}`} style={style}>
+              <div key={word} className="hsi-card-position" style={style}>
+                <div className={`hsi-card-motion${step >= 5 ? " hsi-tag-fly" : " hsi-tag-pop"}`}>
                   <span className="hsi-card-index">{String(index + 1).padStart(2, "0")}.</span>
                   <span className={`hsi-card-word ${colorClass}`}>{word}</span>
                 </div>

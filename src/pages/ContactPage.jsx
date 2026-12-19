@@ -1,6 +1,15 @@
 import React, { useRef, useState } from "react";
 
-const labelTypes = ["Damask woven labels", "Woven satin labels", "HD print labels", "Woven badges & patches"];
+const labelTypes = [
+  "Woven Labels",
+  "Woven Tapes/Laces",
+  "Satin Label",
+  "Toffin Care Label",
+  "Tyvek Label",
+  "Canvas Label",
+  "Twill Label",
+  "Hang Tags",
+];
 const formatQuantity = (value) => Number(value).toLocaleString("en-US");
 
 function ContactIcon({ name, ...props }) {
@@ -11,7 +20,6 @@ function ContactIcon({ name, ...props }) {
     Upload: <><path d="M12 16V4m-5 5 5-5 5 5"/><path d="M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></>,
     Check: <><path d="m5 12 4 4L19 6"/></>,
     Arrow: <><path d="M5 12h14m-7-7 7 7-7 7"/></>,
-    Order: <><path d="M8 4h8l1 2h3v14H4V6h3l1-2Z"/><path d="m8 13 2.5 2.5L16 10"/></>,
   };
   return <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>{paths[name]}</svg>;
 }
@@ -182,7 +190,7 @@ export default function ContactPage() {
                   id="contact-quantity-range"
                   className="contact-range"
                   type="range"
-                  min="100"
+                  min="500"
                   max="100000"
                   step="100"
                   value={quantity}
@@ -190,11 +198,7 @@ export default function ContactPage() {
                   onChange={(event) => setQuantity(Number(event.currentTarget.value))}
                   aria-valuetext={`${formatQuantity(quantity)} pieces`}
                 />
-                <div className="contact-range-labels"><span>100</span><span>100,000</span></div>
-                <div className="contact-order-summary" aria-live="polite">
-                  <span className="contact-order-icon"><ContactIcon name="Order"/></span>
-                  <span><small>YOUR ORDER SUMMARY</small><strong>{formValues.labelType} · {formatQuantity(quantity)} pieces</strong></span>
-                </div>
+                <div className="contact-range-labels"><span>500</span><span>100,000</span></div>
               </section>
 
               <div className="contact-field contact-field--message">
