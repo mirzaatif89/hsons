@@ -116,7 +116,11 @@ export default function ContactPage() {
         headers: { Accept: "application/json" },
         body: payload,
       });
-      const result = await response.json().catch(() => ({}));
+      const contentType = response.headers.get("content-type") || "";
+      if (!contentType.includes("application/json")) {
+        throw new Error("Email delivery is temporarily unavailable. Please call us to send your enquiry.");
+      }
+      const result = await response.json();
       if (!response.ok) throw new Error(result.message || "We could not send your enquiry right now. Please try again.");
       setFormValues({ name: "", company: "", email: "", phone: "", labelType: labelTypes[0], message: "" });
       setQuantity(500);
