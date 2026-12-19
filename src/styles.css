@@ -3000,41 +3000,6 @@ a {
   background: transparent;
 }
 
-.machinery-volume-button {
-  display: grid;
-  flex: 0 0 38px;
-  width: 38px;
-  height: 38px;
-  place-items: center;
-  border: 1px solid rgb(255 253 245 / 55%);
-  border-radius: 50%;
-  background: rgb(4 48 26 / 86%);
-  color: #fffdf5;
-  cursor: pointer;
-  transition: background-color 160ms ease, transform 160ms ease;
-}
-
-.machinery-volume-button:hover,
-.machinery-volume-button.is-on {
-  background: #2f9e4a;
-  transform: scale(1.06);
-}
-
-.machinery-volume-button:focus-visible {
-  outline: 3px solid #55c96a;
-  outline-offset: 3px;
-}
-
-.machinery-volume-button svg {
-  width: 23px;
-  height: 23px;
-  fill: none;
-  stroke: currentColor;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 1.8;
-}
-
 .machinery-page-image span {
   position: absolute;
   top: 1rem;
@@ -3113,7 +3078,6 @@ a {
   .machinery-page-image { width: fit-content; max-width: 100%; padding: 4px; border-width: 3px; border-radius: 19px; }
   .machinery-page-image img,
   .machinery-page-image video { height: min(66vh, 390px); border-radius: 13px; }
-  .machinery-volume-button { flex-basis: 36px; width: 36px; height: 36px; }
   .machinery-page-card h2 { font-size: 1.35rem; }
   .machinery-page-caption { gap: 0.45rem; margin-top: 0.6rem; padding: 0.3rem 0.65rem; }
   .machinery-page-note { margin-top: 1.25rem; }
